@@ -669,3 +669,314 @@ class SessionEvaluation {
     );
   }
 }
+
+/// The 10 shared simulation competencies used by Dashboard and Report.
+class SharedCompetencies {
+  SharedCompetencies._();
+
+  static const double passBar = 7.0;
+  static const double strongBar = 8.5;
+
+  static const List<String> labels = [
+    'Opening Spiel',
+    'Positive Scripting',
+    'Empathy',
+    'Active Listening',
+    'Problem Identification',
+    'Solution Delivery',
+    'Communication Clarity',
+    'Tone',
+    'Sector Knowledge',
+    'Closing Spiel',
+  ];
+
+  static final List<(String, double Function(SessionEvaluation))> selectors = [
+    ('Opening Spiel', (e) => e.openingSpielScore),
+    ('Positive Scripting', (e) => e.positiveScriptingScore),
+    ('Empathy', (e) => e.empathyScore),
+    ('Active Listening', (e) => e.activeListeningScore),
+    ('Problem Identification', (e) => e.problemIdentificationScore),
+    ('Solution Delivery', (e) => e.solutionDeliveryScore),
+    ('Communication Clarity', (e) => e.communicationClarityScore),
+    ('Tone', (e) => e.toneScore),
+    ('Sector Knowledge', (e) => e.sectorKnowledgeScore),
+    ('Closing Spiel', (e) => e.closingSpielScore),
+  ];
+
+  static double scoreOf(SessionEvaluation e, String label) {
+    for (final c in selectors) {
+      if (c.$1 == label) return c.$2(e);
+    }
+    return 0;
+  }
+
+  static List<double> seriesFromEvalGroups(
+    List<List<SessionEvaluation>> groups,
+    String label,
+  ) {
+    return [
+      for (final group in groups)
+        if (group.isNotEmpty)
+          group.map((e) => scoreOf(e, label)).reduce((a, b) => a + b) /
+              group.length,
+    ];
+  }
+}
+
+class CategoryTrendInsight {
+  final String statusLabel;
+  final String summary;
+  final double? vsPrevious;
+  final double? vsLast3;
+  final double? vsBest;
+  final double? best;
+  final double? low;
+  final double? high;
+  final double current;
+  final double? vsPass;
+  final double? previousScore;
+  final double? last3Avg;
+  final String? vsPreviousExplain;
+  final String? vsLast3Explain;
+  final String? vsPassExplain;
+  final String? vsBestExplain;
+
+  const CategoryTrendInsight({
+    required this.statusLabel,
+    required this.summary,
+    required this.current,
+    this.vsPrevious,
+    this.vsLast3,
+    this.vsBest,
+    this.best,
+    this.low,
+    this.high,
+    this.vsPass,
+    this.previousScore,
+    this.last3Avg,
+    this.vsPreviousExplain,
+    this.vsLast3Explain,
+    this.vsPassExplain,
+    this.vsBestExplain,
+  });
+
+  static String _signed(double v) {
+    final sign = v > 0 ? '+' : '';
+    return '$sign${v.toStringAsFixed(1)}';
+  }
+
+  static CategoryTrendInsight fromSeries(
+    List<double> series, {
+    double? currentOverride,
+    double passBar = SharedCompetencies.passBar,
+  }) {
+    if (series.isEmpty && currentOverride == null) {
+      return const CategoryTrendInsight(
+        statusLabel: 'No data',
+        summary: 'No scored history for this skill yet.',
+        current: 0,
+      );
+    }
+    final current = currentOverride ?? series.last;
+    if (series.isEmpty) {
+      final vsPass = current - passBar;
+      final status = current >= SharedCompetencies.strongBar
+          ? 'Strong'
+          : current >= passBar
+              ? 'Passing'
+              : current >= 5
+                  ? 'Developing'
+                  : 'Needs work';
+      final passText = vsPass >= 0
+          ? '${vsPass.toStringAsFixed(1)} above the ${passBar.toStringAsFixed(1)} pass mark'
+          : '${(-vsPass).toStringAsFixed(1)} below the ${passBar.toStringAsFixed(1)} pass mark';
+      return CategoryTrendInsight(
+        statusLabel: status,
+        summary:
+            'Current ${current.toStringAsFixed(1)}. $passText. More sessions will unlock comparison.',
+        current: current,
+        vsPass: vsPass,
+        vsPassExplain:
+            '${current.toStringAsFixed(1)} (this score) − ${passBar.toStringAsFixed(1)} (pass mark) = ${_signed(vsPass)}',
+      );
+    }
+
+    final best = series.reduce((a, b) => a > b ? a : b);
+    final low = series.reduce((a, b) => a < b ? a : b);
+    final high = best;
+    double? previousScore;
+    double? vsPrevious;
+    if (series.length >= 2) {
+      previousScore = series[series.length - 2];
+      vsPrevious = current - previousScore;
+    }
+    double? last3Avg;
+    double? vsLast3;
+    if (series.length >= 2) {
+      final prior = series.sublist(0, series.length - 1);
+      final take = prior.length >= 3 ? prior.sublist(prior.length - 3) : prior;
+      last3Avg = take.reduce((a, b) => a + b) / take.length;
+      vsLast3 = current - last3Avg;
+    }
+    final vsBest = current - best;
+    final vsPass = current - passBar;
+
+    String statusLabel;
+    if (vsPrevious != null && vsPrevious >= 0.3) {
+      statusLabel = 'Improving';
+    } else if (vsPrevious != null && vsPrevious <= -0.3) {
+      statusLabel = 'Declining';
+    } else if (series.length >= 2) {
+      statusLabel = 'Steady';
+    } else if (current >= SharedCompetencies.strongBar) {
+      statusLabel = 'Strong';
+    } else if (current >= passBar) {
+      statusLabel = 'Passing';
+    } else if (current >= 5) {
+      statusLabel = 'Developing';
+    } else {
+      statusLabel = 'Needs work';
+    }
+
+    String? vsPreviousExplain;
+    if (previousScore != null && vsPrevious != null) {
+      vsPreviousExplain =
+          '${current.toStringAsFixed(1)} (latest) − ${previousScore.toStringAsFixed(1)} (previous) = ${_signed(vsPrevious)}';
+    }
+    String? vsLast3Explain;
+    if (last3Avg != null && vsLast3 != null) {
+      vsLast3Explain =
+          '${current.toStringAsFixed(1)} (latest) − ${last3Avg.toStringAsFixed(1)} (avg of up to 3 earlier) = ${_signed(vsLast3)}';
+    }
+    final vsPassExplain =
+        '${current.toStringAsFixed(1)} (this score) − ${passBar.toStringAsFixed(1)} (pass mark) = ${_signed(vsPass)}';
+    final vsBestExplain =
+        '${current.toStringAsFixed(1)} (latest) − ${best.toStringAsFixed(1)} (your best so far) = ${_signed(vsBest)}';
+
+    String summary;
+    if (series.length < 2) {
+      summary =
+          'Latest score ${current.toStringAsFixed(1)}. ${vsPass >= 0 ? 'At or above' : 'Below'} the ${passBar.toStringAsFixed(1)} pass mark. Complete another session to compare progress.';
+    } else if (statusLabel == 'Improving') {
+      summary =
+          'This skill is improving. Latest ${current.toStringAsFixed(1)} is ${_signed(vsPrevious!)} from the previous point (${previousScore!.toStringAsFixed(1)}). ${vsPass >= 0 ? 'You are at or above the pass mark.' : 'You are still below the ${passBar.toStringAsFixed(1)} pass mark.'} Keep the habits that lifted this skill.';
+    } else if (statusLabel == 'Declining') {
+      summary =
+          'This skill declined. Latest ${current.toStringAsFixed(1)} is ${_signed(vsPrevious!)} from the previous point (${previousScore!.toStringAsFixed(1)}). Review Script Guide examples for this skill before the next session.';
+    } else if (current < passBar) {
+      summary =
+          'Still under the ${passBar.toStringAsFixed(1)} pass mark at ${current.toStringAsFixed(1)}. Treat this as a practice priority.';
+    } else {
+      summary =
+          'Holding steady near ${current.toStringAsFixed(1)}. Small gains here still move overall.';
+    }
+
+    return CategoryTrendInsight(
+      statusLabel: statusLabel,
+      summary: summary,
+      current: current,
+      vsPrevious: vsPrevious,
+      vsLast3: vsLast3,
+      vsBest: vsBest,
+      best: best,
+      low: low,
+      high: high,
+      vsPass: vsPass,
+      previousScore: previousScore,
+      last3Avg: last3Avg,
+      vsPreviousExplain: vsPreviousExplain,
+      vsLast3Explain: vsLast3Explain,
+      vsPassExplain: vsPassExplain,
+      vsBestExplain: vsBestExplain,
+    );
+  }
+}
+
+/// Card-level story across skills for General analysis.
+class GeneralAnalysisNarrative {
+  final String headline;
+  final String body;
+  final List<String> improving;
+  final List<String> softening;
+  final List<String> underPass;
+
+  const GeneralAnalysisNarrative({
+    required this.headline,
+    required this.body,
+    this.improving = const [],
+    this.softening = const [],
+    this.underPass = const [],
+  });
+
+  static GeneralAnalysisNarrative fromCategorySeries(
+    Map<String, List<double>> categorySeries, {
+    required MapEntry<String, double> strongest,
+    required MapEntry<String, double> weakest,
+    required double avg,
+    required double passRate,
+    double passBar = SharedCompetencies.passBar,
+  }) {
+    final improving = <String>[];
+    final declining = <String>[];
+    final underPass = <String>[];
+    for (final entry in categorySeries.entries) {
+      final series = entry.value;
+      if (series.isEmpty) continue;
+      final insight = CategoryTrendInsight.fromSeries(series);
+      if (insight.statusLabel == 'Improving') improving.add(entry.key);
+      if (insight.statusLabel == 'Declining') declining.add(entry.key);
+      if (insight.current < passBar) underPass.add(entry.key);
+    }
+
+    String headline;
+    if (improving.isNotEmpty && declining.isEmpty) {
+      headline = 'Overall picture: skills are trending up';
+    } else if (declining.isNotEmpty && improving.isEmpty) {
+      headline = 'Overall picture: some skills need attention';
+    } else if (improving.isNotEmpty && declining.isNotEmpty) {
+      headline = 'Overall picture: mixed progress';
+    } else if (avg >= SharedCompetencies.strongBar) {
+      headline = 'Overall picture: strong practice level';
+    } else if (avg >= passBar) {
+      headline = 'Overall picture: solid passing range';
+    } else {
+      headline = 'Overall picture: still building foundations';
+    }
+
+    final parts = <String>[];
+    parts.add(
+      'Your average overall is ${avg.toStringAsFixed(1)} with ${(passRate * 100).toStringAsFixed(0)}% of scored customers at or above the ${passBar.toStringAsFixed(1)} pass mark.',
+    );
+    parts.add(
+      'Strongest skill right now is ${strongest.key} (${strongest.value.toStringAsFixed(1)}). Focus skill is ${weakest.key} (${weakest.value.toStringAsFixed(1)}).',
+    );
+    if (improving.isNotEmpty) {
+      parts.add(
+        'Improving: ${improving.take(3).join(', ')}${improving.length > 3 ? ', and more' : ''}.',
+      );
+    }
+    if (declining.isNotEmpty) {
+      parts.add(
+        'Declining: ${declining.take(3).join(', ')}${declining.length > 3 ? ', and more' : ''}. Open those skills below to see the numbers.',
+      );
+    }
+    if (underPass.isNotEmpty) {
+      parts.add(
+        '${underPass.length} skill${underPass.length == 1 ? '' : 's'} still sit under the pass mark.',
+      );
+    }
+    if (improving.isEmpty && declining.isEmpty) {
+      parts.add(
+        'Expand any skill below to see how the latest score compares with previous sessions, the pass mark, and your personal best.',
+      );
+    }
+
+    return GeneralAnalysisNarrative(
+      headline: headline,
+      body: parts.join(' '),
+      improving: improving,
+      softening: declining,
+      underPass: underPass,
+    );
+  }
+}

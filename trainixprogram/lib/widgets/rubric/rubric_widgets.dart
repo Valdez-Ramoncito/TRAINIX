@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:trainixprogram/components/app_colors.dart';
 import 'package:trainixprogram/models/scoring_transparency.dart';
+import 'package:trainixprogram/widgets/score_scale_bar.dart';
 
 /// Shared rubric presentation used by assessment results, voice scoring
 /// feedback, and any surface that has to justify a score.
@@ -321,7 +322,6 @@ class _RubricDimensionTileState extends State<RubricDimensionTile> {
   Widget build(BuildContext context) {
     final hasEvidence = widget.evidence.isNotEmpty;
     final hasNotes = widget.notes.isNotEmpty;
-    final pct = widget.fraction.clamp(0.0, 1.0);
     final isNotScored = widget.notScored;
 
     return Container(
@@ -404,16 +404,13 @@ class _RubricDimensionTileState extends State<RubricDimensionTile> {
                   ],
                 ),
                 const Gap(8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: isNotScored ? 0 : pct,
-                    minHeight: 7,
-                    backgroundColor: AppColors.border(context),
-                    color: isNotScored
-                        ? AppColors.textMuted(context)
-                        : widget.color,
-                  ),
+                ScoreScaleBar(
+                  score: isNotScored ? 0 : (widget.fraction * 10.0),
+                  color: isNotScored
+                      ? AppColors.textMuted(context)
+                      : widget.color,
+                  showMarkerValue: !isNotScored,
+                  barHeight: 8,
                 ),
                 const Gap(8),
                 Text(

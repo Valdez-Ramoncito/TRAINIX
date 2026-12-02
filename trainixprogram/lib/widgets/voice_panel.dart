@@ -673,6 +673,9 @@ class _VoicePanelState extends State<VoicePanel> {
         _startHoldTimer();
         _holdCustomerAcked = false;
         _holdResumeAcked = false;
+        // Drop any queued customer lines so unhold does not replay a stale
+        // mission line on top of the resume reply.
+        _sessionController.mission.pendingCustomerLines.clear();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _acknowledgeCustomerOnHold();
         });
@@ -1039,11 +1042,10 @@ class _VoicePanelState extends State<VoicePanel> {
       widget.onTraineeSpoke?.call(trimmed);
     }
 
-    // After RESUME: agent speaks first (e.g. sorry for the wait), then customer.
-    if (_awaitingAgentResumeLine && trimmed.isNotEmpty) {
-      await _acknowledgeCustomerResumedFromHold();
-      if (!mounted) return;
-    }
+    // After RESUME: agent speaks first, then one customer reply only.
+    // Do not play a generic hold-resume line and a scripted mission line.
+    final resumingFromHold =
+        _awaitingAgentResumeLine && trimmed.isNotEmpty;
 
     if (SimulationSessionController.useMissionGuide &&
         _sessionController.mission.pack != null) {
@@ -1164,7 +1166,19 @@ class _VoicePanelState extends State<VoicePanel> {
           }
         }
         _idleNudgeCount = 0;
-        if (!holdAdvisory) {
+        if (resumingFromHold) {
+          final hasPending =
+              _sessionController.mission.pendingCustomerLines.isNotEmpty;
+          if (hasPending && !holdAdvisory) {
+            // Mission already has a customer reply for this turn. Use that
+            // only and skip the generic "thanks for holding" line.
+            _holdResumeAcked = true;
+            _awaitingAgentResumeLine = false;
+            await _postScriptedCustomerLinesVoice();
+          } else {
+            await _acknowledgeCustomerResumedFromHold();
+          }
+        } else if (!holdAdvisory) {
           await _postScriptedCustomerLinesVoice();
         }
         if (!mounted) return;
@@ -1202,6 +1216,12 @@ class _VoicePanelState extends State<VoicePanel> {
         }
       }
       return;
+    }
+
+    // Non-mission path after unhold: one customer reply only (API response).
+    if (resumingFromHold) {
+      _holdResumeAcked = true;
+      _awaitingAgentResumeLine = false;
     }
 
     try {
@@ -2626,9 +2646,11 @@ class _VoicePanelState extends State<VoicePanel> {
                   const SizedBox(height: 20),
                   ElevatedButton(
                     onPressed: () async {
+                      // Do not block ACW on a long evaluation. Wait briefly so
+                      // a nearly-finished score can land, then continue.
                       if (_evaluationInFlight) {
                         var waited = 0;
-                        while (_evaluationInFlight && mounted && waited < 150) {
+                        while (_evaluationInFlight && mounted && waited < 20) {
                           await Future<void>.delayed(
                             const Duration(milliseconds: 100),
                           );
@@ -2649,7 +2671,11 @@ class _VoicePanelState extends State<VoicePanel> {
                       ),
                       elevation: 0,
                     ),
-                    child: const Text('Submit Report'),
+                    child: Text(
+                      _evaluationInFlight
+                          ? 'Submit Report (scoring in background)'
+                          : 'Submit Report',
+                    ),
                   ),
                 ],
               ),

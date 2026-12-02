@@ -3,6 +3,7 @@ import 'package:trainixprogram/components/app_colors.dart';
 import 'package:gap/gap.dart';
 import 'package:provider/provider.dart';
 import 'package:trainixprogram/models/simulation_history.dart';
+import 'package:trainixprogram/widgets/score_scale_bar.dart';
 import 'package:trainixprogram/widgets/user_facing_messages.dart';
 
 class SectorMatchPanel extends StatelessWidget {
@@ -616,7 +617,7 @@ class SectorMatchPanel extends StatelessWidget {
                       final isTop = e.key == recommended;
                       final n = counts[e.key] ?? 0;
                       final color = _c(e.value);
-                      final pct = (e.value / 10.0).clamp(0.0, 1.0);
+
                       final passN = passBySector[e.key] ?? 0;
                       final passPct = n == 0 ? 0 : ((passN / n) * 100).round();
                       return Container(
@@ -691,14 +692,11 @@ class SectorMatchPanel extends StatelessWidget {
                               ],
                             ),
                             const Gap(8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: pct,
-                                minHeight: 8,
-                                backgroundColor: AppColors.border(context),
-                                color: color,
-                              ),
+                            ScoreScaleBar(
+                              score: e.value,
+                              color: color,
+                              showMarkerValue: true,
+                              barHeight: 8,
                             ),
                             const Gap(6),
                             Text(

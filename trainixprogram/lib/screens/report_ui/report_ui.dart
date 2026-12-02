@@ -4,8 +4,10 @@ import 'package:gap/gap.dart';
 import 'package:provider/provider.dart';
 import 'package:trainixprogram/models/scoring_transparency.dart';
 import 'package:trainixprogram/models/session_score.dart';
+import 'package:trainixprogram/models/simulation_history.dart';
 import 'package:trainixprogram/providers/simulation_provider.dart';
 import 'package:trainixprogram/screens/mock_call_screen.dart';
+import 'package:trainixprogram/widgets/score_scale_bar.dart';
 import 'package:trainixprogram/widgets/user_facing_messages.dart';
 
 double displayScore10(double raw) {
@@ -45,17 +47,17 @@ Widget reportScoreRing(
             Text(
               score.toStringAsFixed(1),
               style: TextStyle(
-                color: color,
-                fontSize: size * 0.22,
+                color: AppColors.textPrimary(context),
+                fontSize: size <= 60 ? size * 0.28 : size * 0.24,
                 fontWeight: FontWeight.w800,
                 height: 1,
               ),
             ),
             Text(
-              '/ 10',
+              '/10',
               style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: size * 0.1,
+                color: AppColors.textMuted(context),
+                fontSize: size <= 60 ? size * 0.14 : size * 0.11,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -546,14 +548,11 @@ class _ReportUIState extends State<ReportUI> {
                   ),
                 ),
                 const Gap(8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: (score / 10).clamp(0.0, 1.0),
-                    minHeight: 6,
-                    backgroundColor: AppColors.border(context),
-                    color: color,
-                  ),
+                ScoreScaleBar(
+                  score: score,
+                  color: color,
+                  showMarkerValue: true,
+                  barHeight: 8,
                 ),
               ],
             ),
@@ -1253,18 +1252,7 @@ class _ReportUIState extends State<ReportUI> {
       );
     }
 
-    final cats = <(String, double Function(SessionEvaluation))>[
-      ('Opening Spiel', (e) => e.openingSpielScore),
-      ('Positive Scripting', (e) => e.positiveScriptingScore),
-      ('Empathy', (e) => e.empathyScore),
-      ('Active Listening', (e) => e.activeListeningScore),
-      ('Problem Identification', (e) => e.problemIdentificationScore),
-      ('Solution Delivery', (e) => e.solutionDeliveryScore),
-      ('Communication Clarity', (e) => e.communicationClarityScore),
-      ('Tone', (e) => e.toneScore),
-      ('Sector Knowledge', (e) => e.sectorKnowledgeScore),
-      ('Closing Spiel', (e) => e.closingSpielScore),
-    ];
+    final cats = SharedCompetencies.selectors;
     final avgs = <MapEntry<String, double>>[
       for (final c in cats)
         MapEntry(
@@ -1499,6 +1487,20 @@ class _ReportUIState extends State<ReportUI> {
                 ),
               ),
             ],
+          ),
+          const Gap(12),
+          _ReportCollapsibleCategoryScores(
+            categories: avgs,
+            categorySeries: {
+              for (final c in cats)
+                c.$1: [
+                  for (final e in evaluations) c.$2(e),
+                ],
+            },
+            colorFor: levelColor,
+            subtitle:
+                'Compare each skill across customers in this session. Expand for pass-mark context and reading of the bars.',
+            seriesLabel: 'Customers',
           ),
           const Gap(12),
           Row(
@@ -1823,14 +1825,11 @@ class _ReportUIState extends State<ReportUI> {
                                 ),
                               ],
                               const Gap(12),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: (score / 10).clamp(0.0, 1.0),
-                                  minHeight: 6,
-                                  backgroundColor: AppColors.border(context),
-                                  color: levelColor,
-                                ),
+                              ScoreScaleBar(
+                                score: score,
+                                color: levelColor,
+                                showMarkerValue: true,
+                                barHeight: 8,
                               ),
                               if (topStrength.isNotEmpty ||
                                   topGap.isNotEmpty) ...[
@@ -2395,7 +2394,13 @@ class _ReportUIState extends State<ReportUI> {
             ),
           ),
           const Gap(10),
-          _buildSegmentedScoreBar(score: score, color: color),
+          ScoreScaleBar(
+            score: score,
+            color: color,
+            banded: true,
+            showCaption: true,
+            showMarkerValue: true,
+          ),
           const Gap(8),
           Text(
             deducted < 0.05
@@ -2543,144 +2548,6 @@ class _ReportUIState extends State<ReportUI> {
           ],
         ],
       ),
-    );
-  }
-
-  Widget _buildSegmentedScoreBar({
-    required double score,
-    required Color color,
-  }) {
-    final s = score.clamp(0.0, 10.0);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final markerX = (s / 10.0) * width;
-        return Column(
-          children: [
-            SizedBox(
-              height: 22,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 7,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 50,
-                          child: Container(
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: AppColors.errorStrongText(),
-                              borderRadius: BorderRadius.horizontal(
-                                left: Radius.circular(5),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 20,
-                          child: Container(
-                            height: 10,
-                            color: AppColors.warningText(),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 20,
-                          child: Container(
-                            height: 10,
-                            color: AppColors.secondaryText(),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 10,
-                          child: Container(
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryText(),
-                              borderRadius: BorderRadius.horizontal(
-                                right: Radius.circular(5),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: (markerX - 1).clamp(0.0, width - 2),
-                    top: 0,
-                    child: Container(
-                      width: 2,
-                      height: 22,
-                      color: AppColors.textPrimary(context)
-                          .withValues(alpha: 0.85),
-                    ),
-                  ),
-                  Positioned(
-                    left: (markerX - 9).clamp(0.0, width - 18),
-                    top: 2,
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color: AppColors.textPrimary(context), width: 2.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.55),
-                            blurRadius: 6,
-                            offset: const Offset(0, 1),
-                          ),
-                          BoxShadow(
-                            color: color.withValues(alpha: 0.55),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        s.toStringAsFixed(s == s.roundToDouble() ? 0 : 1),
-                        style: TextStyle(
-                          color: AppColors.textPrimary(context),
-                          fontSize: 8,
-                          fontWeight: FontWeight.w800,
-                          height: 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Gap(4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('0',
-                    style: TextStyle(
-                        color: AppColors.textMuted(context), fontSize: 10)),
-                Text('5',
-                    style: TextStyle(
-                        color: AppColors.textMuted(context), fontSize: 10)),
-                Text('7',
-                    style: TextStyle(
-                        color: AppColors.textMuted(context), fontSize: 10)),
-                Text('9',
-                    style: TextStyle(
-                        color: AppColors.textMuted(context), fontSize: 10)),
-                Text('10',
-                    style: TextStyle(
-                        color: AppColors.textMuted(context), fontSize: 10)),
-              ],
-            ),
-          ],
-        );
-      },
     );
   }
 
@@ -3250,16 +3117,7 @@ Widget _buildCustomerGeneralAnalysis(
               ? 'Developing'
               : 'Needs work';
   final cats = <(String, double)>[
-    ('Opening Spiel', e.openingSpielScore),
-    ('Positive Scripting', e.positiveScriptingScore),
-    ('Empathy', e.empathyScore),
-    ('Active Listening', e.activeListeningScore),
-    ('Problem Identification', e.problemIdentificationScore),
-    ('Solution Delivery', e.solutionDeliveryScore),
-    ('Communication Clarity', e.communicationClarityScore),
-    ('Tone', e.toneScore),
-    ('Sector Knowledge', e.sectorKnowledgeScore),
-    ('Closing Spiel', e.closingSpielScore),
+    for (final c in SharedCompetencies.selectors) (c.$1, c.$2(e)),
   ]..sort((a, b) => b.$2.compareTo(a.$2));
   final strongest = cats.first;
   final weakest = cats.last;
@@ -3342,6 +3200,50 @@ Widget _buildCustomerGeneralAnalysis(
               ),
             ),
           ],
+        ),
+        const Gap(12),
+        Builder(
+          builder: (context) {
+            final history = Provider.of<SimulationHistoryProvider>(
+              context,
+              listen: false,
+            );
+            final liveSessions =
+                history.sessions.where((s) => !isDebugSession(s)).toList();
+            final seriesSessions =
+                liveSessions.take(12).toList().reversed.toList();
+            final categorySeries = <String, List<double>>{
+              for (final c in SharedCompetencies.selectors)
+                c.$1: [
+                  for (final s in seriesSessions)
+                    if (s.evaluations
+                        .where((ev) => !isDebugEvaluation(ev))
+                        .isNotEmpty)
+                      s.evaluations
+                              .where((ev) => !isDebugEvaluation(ev))
+                              .map(c.$2)
+                              .reduce((a, b) => a + b) /
+                          s.evaluations
+                              .where((ev) => !isDebugEvaluation(ev))
+                              .length,
+                ],
+            };
+            return _ReportCollapsibleCategoryScores(
+              categories: [
+                for (final c in cats) MapEntry(c.$1, c.$2),
+              ],
+              categorySeries: categorySeries,
+              colorFor: (s) {
+                if (s >= 8.5) return AppColors.primaryText();
+                if (s >= 7) return AppColors.secondaryText();
+                if (s >= 5) return AppColors.warningText();
+                return AppColors.errorStrongText();
+              },
+              subtitle:
+                  'Compare this customer to your recent session averages. Expand a skill for pass-mark context and trend reading.',
+              seriesLabel: 'Sessions',
+            );
+          },
         ),
       ],
     ),
@@ -4166,14 +4068,11 @@ class CustomerReportDetailScreen extends StatelessWidget {
                             ),
                             subtitle: Padding(
                               padding: const EdgeInsets.only(top: 8),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(3),
-                                child: LinearProgressIndicator(
-                                  value: (c.value / 10).clamp(0.0, 1.0),
-                                  minHeight: 5,
-                                  backgroundColor: AppColors.border(context),
-                                  color: color,
-                                ),
+                              child: ScoreScaleBar(
+                                score: c.value,
+                                color: color,
+                                showMarkerValue: true,
+                                barHeight: 8,
                               ),
                             ),
                             children: [
@@ -4440,4 +4339,546 @@ class CustomerReportDetailScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ReportCollapsibleCategoryScores extends StatefulWidget {
+  final List<MapEntry<String, double>> categories;
+  final Map<String, List<double>> categorySeries;
+  final Color Function(double score) colorFor;
+  final String subtitle;
+  final String seriesLabel;
+  final bool initiallyOpen;
+
+  const _ReportCollapsibleCategoryScores({
+    required this.categories,
+    required this.categorySeries,
+    required this.colorFor,
+    required this.subtitle,
+    this.seriesLabel = 'Sessions',
+    this.initiallyOpen = false,
+  });
+
+  @override
+  State<_ReportCollapsibleCategoryScores> createState() =>
+      _ReportCollapsibleCategoryScoresState();
+}
+
+class _ReportCollapsibleCategoryScoresState
+    extends State<_ReportCollapsibleCategoryScores> {
+  late bool _open;
+  String? _expandedLabel;
+
+  @override
+  void initState() {
+    super.initState();
+    _open = widget.initiallyOpen;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.categories.length;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              mouseCursor: SystemMouseCursors.click,
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.view_list_rounded,
+                      size: 16,
+                      color: AppColors.secondaryText(),
+                    ),
+                    const Gap(8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'All categories ($count)',
+                            style: TextStyle(
+                              color: AppColors.textPrimary(context),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const Gap(2),
+                          Text(
+                            widget.subtitle,
+                            style: TextStyle(
+                              color: AppColors.textMuted(context),
+                              fontSize: 11,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      _open
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (_open) ...[
+            Divider(height: 1, color: AppColors.border(context)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                children: [
+                  for (var i = 0; i < widget.categories.length; i++) ...[
+                    if (i > 0) const Gap(8),
+                    _categoryExpandableRow(
+                      context,
+                      label: widget.categories[i].key,
+                      score: widget.categories[i].value,
+                      color: widget.colorFor(widget.categories[i].value),
+                      series: widget.categorySeries[widget.categories[i].key] ??
+                          const [],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryExpandableRow(
+    BuildContext context, {
+    required String label,
+    required double score,
+    required Color color,
+    required List<double> series,
+  }) {
+    final expanded = _expandedLabel == label;
+    final insight = CategoryTrendInsight.fromSeries(
+      series,
+      currentOverride: score,
+      passBar: SharedCompetencies.passBar,
+    );
+
+    return Material(
+      color: AppColors.listBase(context),
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => setState(() {
+          _expandedLabel = expanded ? null : label;
+        }),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: expanded
+                  ? color.withValues(alpha: 0.45)
+                  : AppColors.border(context),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    ScoringTransparency.iconFor(label),
+                    size: 15,
+                    color: color,
+                  ),
+                  const Gap(8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: AppColors.textSecondary(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  _statusChip(context, insight.statusLabel),
+                  const Gap(6),
+                  if (insight.vsPrevious != null) ...[
+                    _deltaChip(context, insight.vsPrevious!, short: true),
+                    const Gap(6),
+                  ],
+                  Text(
+                    score.toStringAsFixed(1),
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Gap(4),
+                  Icon(
+                    expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 18,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ],
+              ),
+              const Gap(5),
+              ScoreScaleBar(
+                score: score,
+                color: color,
+                showMarkerValue: true,
+                barHeight: 8,
+              ),
+              if (expanded) ...[
+                const Gap(10),
+                Text(
+                  insight.summary,
+                  style: TextStyle(
+                    color: AppColors.textSecondary(context),
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+                const Gap(10),
+                Text(
+                  'How the change numbers are calculated',
+                  style: TextStyle(
+                    color: AppColors.textPrimary(context),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Gap(6),
+                Text(
+                  'Change = latest score minus the comparison score. Positive means higher than before. Negative means lower.',
+                  style: TextStyle(
+                    color: AppColors.textMuted(context),
+                    fontSize: 11,
+                    height: 1.35,
+                  ),
+                ),
+                const Gap(8),
+                if (insight.vsPreviousExplain != null)
+                  _formulaRow(
+                    context,
+                    title: 'Compared with previous point',
+                    result: _signed(insight.vsPrevious!),
+                    formula: insight.vsPreviousExplain!,
+                    color: _deltaColor(context, insight.vsPrevious!),
+                  ),
+                if (insight.vsLast3Explain != null) ...[
+                  const Gap(6),
+                  _formulaRow(
+                    context,
+                    title: 'Compared with average of up to 3 earlier points',
+                    result: _signed(insight.vsLast3!),
+                    formula: insight.vsLast3Explain!,
+                    color: _deltaColor(context, insight.vsLast3!),
+                  ),
+                ],
+                if (insight.vsPassExplain != null) ...[
+                  const Gap(6),
+                  _formulaRow(
+                    context,
+                    title:
+                        'Compared with the ${SharedCompetencies.passBar.toStringAsFixed(1)} pass mark',
+                    result: _signed(insight.vsPass!),
+                    formula: insight.vsPassExplain!,
+                    color: insight.vsPass! >= 0
+                        ? AppColors.primaryText()
+                        : AppColors.warningText(),
+                  ),
+                ],
+                if (insight.vsBestExplain != null) ...[
+                  const Gap(6),
+                  _formulaRow(
+                    context,
+                    title: 'Compared with your personal best',
+                    result: _signed(insight.vsBest!),
+                    formula: insight.vsBestExplain!,
+                    color: _deltaColor(context, insight.vsBest!),
+                  ),
+                ],
+                if (insight.low != null && insight.high != null) ...[
+                  const Gap(6),
+                  _formulaRow(
+                    context,
+                    title: 'Score range across the chart',
+                    result:
+                        '${insight.low!.toStringAsFixed(1)} to ${insight.high!.toStringAsFixed(1)}',
+                    formula:
+                        'Lowest and highest values in the ${widget.seriesLabel.toLowerCase()} shown below.',
+                    color: AppColors.textMuted(context),
+                  ),
+                ],
+                                if (series.length >= 2) ...[
+                  const Gap(12),
+                  Text(
+                    '${widget.seriesLabel}: older left, newer right. Dashed line marks the ${SharedCompetencies.passBar.toStringAsFixed(1)} pass score.',
+                    style: TextStyle(
+                      color: AppColors.textMuted(context),
+                      fontSize: 11,
+                      height: 1.3,
+                    ),
+                  ),
+                  const Gap(10),
+                  SizedBox(
+                    height: 110,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final passH = (SharedCompetencies.passBar / 10.0 * 64)
+                            .clamp(5.0, 64.0);
+                        return Stack(
+                          alignment: Alignment.bottomCenter,
+                          children: [
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: passH,
+                              child: CustomPaint(
+                                size: Size(constraints.maxWidth, 1),
+                                painter: _ReportDashedLinePainter(
+                                  color: AppColors.warningText()
+                                      .withValues(alpha: 0.55),
+                                ),
+                              ),
+                            ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                for (var i = 0; i < series.length; i++) ...[
+                                  if (i > 0) const Gap(4),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          series[i].toStringAsFixed(1),
+                                          style: TextStyle(
+                                            color: widget.colorFor(series[i]),
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const Gap(3),
+                                        Container(
+                                          height: (series[i] / 10.0 * 64)
+                                              .clamp(5.0, 64.0),
+                                          decoration: BoxDecoration(
+                                            color: widget
+                                                .colorFor(series[i])
+                                                .withValues(alpha: 0.9),
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ] else ...[
+                  const Gap(8),
+                  Text(
+                    series.isEmpty
+                        ? 'No scored history for this skill yet.'
+                        : 'One data point only. More ${widget.seriesLabel.toLowerCase()} will unlock side-by-side comparison.',
+                    style: TextStyle(
+                      color: AppColors.textMuted(context),
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _signed(double v) {
+    final sign = v > 0 ? '+' : '';
+    return '$sign${v.toStringAsFixed(1)}';
+  }
+
+  Color _deltaColor(BuildContext context, double delta) {
+    if (delta > 0.05) return AppColors.primaryText();
+    if (delta < -0.05) return AppColors.errorStrongText();
+    return AppColors.textMuted(context);
+  }
+
+  Widget _statusChip(BuildContext context, String label) {
+    Color color;
+    switch (label) {
+      case 'Improving':
+      case 'Strong':
+        color = AppColors.primaryText();
+        break;
+      case 'Declining':
+      case 'Needs work':
+        color = AppColors.errorStrongText();
+        break;
+      case 'Developing':
+        color = AppColors.warningText();
+        break;
+      default:
+        color = AppColors.secondaryText();
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _formulaRow(
+    BuildContext context, {
+    required String title,
+    required String result,
+    required String formula,
+    required Color color,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.textPrimary(context),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Gap(3),
+                Text(
+                  formula,
+                  style: TextStyle(
+                    color: AppColors.textMuted(context),
+                    fontSize: 11,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Gap(8),
+          Text(
+            result,
+            style: TextStyle(
+              color: color,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _deltaChip(
+    BuildContext context,
+    double delta, {
+    String? label,
+    bool short = false,
+  }) {
+    final color = _deltaColor(context, delta);
+    final text = short
+        ? _signed(delta)
+        : '${_signed(delta)}${label == null ? '' : ' $label'}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _ReportDashedLinePainter extends CustomPainter {
+  final Color color;
+
+  _ReportDashedLinePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    const dash = 4.0;
+    const gap = 3.0;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(
+          Offset(x, 0), Offset((x + dash).clamp(0, size.width), 0), paint);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReportDashedLinePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

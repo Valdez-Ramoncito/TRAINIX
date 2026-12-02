@@ -7,6 +7,7 @@ import 'package:trainixprogram/models/session_score.dart';
 import 'package:trainixprogram/models/simulation_history.dart';
 import 'package:trainixprogram/screens/page/profile.dart';
 import 'package:trainixprogram/screens/session_report_screen.dart';
+import 'package:trainixprogram/widgets/score_scale_bar.dart';
 import 'package:trainixprogram/widgets/user_facing_messages.dart';
 
 Color _scoreColor(double score) {
@@ -1209,14 +1210,11 @@ class _SimulationSessionCard extends StatelessWidget {
                               ),
                             ],
                             const Gap(10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: (score / 10).clamp(0.0, 1.0),
-                                minHeight: 6,
-                                backgroundColor: AppColors.border(context),
-                                color: color,
-                              ),
+                            ScoreScaleBar(
+                              score: score,
+                              color: color,
+                              showMarkerValue: true,
+                              barHeight: 8,
                             ),
                             if (strength.isNotEmpty) ...[
                               const Gap(10),
