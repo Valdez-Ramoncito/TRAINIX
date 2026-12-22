@@ -41,7 +41,7 @@ const chatScenario7 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open the tech chat professionally.',
       targetText:
-          'Thank you for contacting Horizon Support. This is Alex. How may I help you today?',
+          'Thank you for contacting Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good opening.',
       failReply: 'Use the full opening line.',
     ),
@@ -84,7 +84,7 @@ const chatScenario7 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close politely.',
       targetText:
-          'Glad that helped. Is there anything else I can help you with today? Thank you for contacting Horizon Support.',
+          'Glad that helped. Is there anything else I can help you with today? Thank you for contacting Trainix Support.',
       successReply: 'Clean close without unnecessary tools.',
       failReply: 'Use the full closing line.',
     ),

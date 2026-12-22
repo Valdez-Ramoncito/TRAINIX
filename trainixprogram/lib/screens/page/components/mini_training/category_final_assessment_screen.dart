@@ -24,7 +24,18 @@ class _CategoryFinalAssessmentScreenState
     final categoryData = trainingData[widget.categoryName];
     if (categoryData == null) return;
 
-    categoryData.markFinalTestPassed();
+    const debugScore = 85;
+    MiniTrainingProgress.recordAssessmentAttempt(
+      AssessmentAttempt(
+        type: 'category_final',
+        categoryName: widget.categoryName,
+        title: '${widget.categoryName} final',
+        scorePercent: debugScore,
+        passed: true,
+        at: DateTime.now(),
+      ),
+    );
+    categoryData.markFinalTestPassed(scorePercent: debugScore);
 
     final categoryListItem = categories.firstWhere(
       (c) => c.name == widget.categoryName,
@@ -47,7 +58,9 @@ class _CategoryFinalAssessmentScreenState
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text("DEBUG: ${widget.categoryName} final assessment skipped"),
+        content: Text(
+          'DEBUG: ${widget.categoryName} final skipped · stored $debugScore%',
+        ),
       ),
     );
 
@@ -205,8 +218,12 @@ class _CategoryFinalAssessmentScreenState
                     width: double.infinity,
                     height: 40,
                     child: OutlinedButton(
-                      onPressed: alreadyPassed ? null : _debugSkipFinal,
-                      child: const Text("DEBUG: Skip Final Assessment"),
+                      onPressed: _debugSkipFinal,
+                      child: Text(
+                        alreadyPassed
+                            ? 'DEBUG: Re-store Final 85%'
+                            : 'DEBUG: Skip Final Assessment',
+                      ),
                     ),
                   ),
                 ),

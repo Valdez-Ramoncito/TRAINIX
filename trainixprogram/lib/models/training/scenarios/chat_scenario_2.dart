@@ -43,7 +43,7 @@ const chatScenario2 = ScenarioDefinition(
       coachPrompt:
           'Open professionally before handling the account request.',
       targetText:
-          'Thank you for contacting Horizon Finance Support. This is Alex. How may I help you today?',
+          'Thank you for contacting Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good opening for a finance chat.',
       failReply: 'Use the full finance opening line.',
     ),
@@ -103,7 +103,7 @@ const chatScenario2 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close with further help and a polite sign-off.',
       targetText:
-          'You are welcome. Is there anything else I can help you with today? Thank you for contacting Horizon Finance Support.',
+          'You are welcome. Is there anything else I can help you with today? Thank you for contacting Trainix Support.',
       successReply: 'Solid finance closing.',
       failReply: 'Use the full closing line.',
     ),

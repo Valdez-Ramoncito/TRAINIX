@@ -11,7 +11,6 @@ const voiceScenario7 = ScenarioDefinition(
   targetSkills: [
     'Opening Spiel',
     'Sector Knowledge',
-    'Account Lookup',
     'Solution Delivery',
     'Closing Spiel',
   ],
@@ -133,7 +132,7 @@ const voiceScenario7 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open the finance call. Say:',
       targetText:
-          'Thank you for calling Horizon Finance. This is Alex. How may I help you today?',
+          'Thank you for calling Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good opening. Next verify before account tools.',
       failReply: 'Speak the full opening line again.',
     ),
@@ -204,7 +203,7 @@ const voiceScenario7 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close the call. Say:',
       targetText:
-          'I have updated the case on our side. Is there anything else I can help you with today? Thank you for calling Horizon Finance.',
+          'I have updated the case on our side. Is there anything else I can help you with today? Thank you for calling Trainix Support.',
       successReply: 'Strong close after tool use.',
       failReply: 'Speak the full closing line.',
     ),

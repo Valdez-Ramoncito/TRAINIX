@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:trainixprogram/components/app_colors.dart';
 import 'package:gap/gap.dart';
 import 'package:trainixprogram/models/scoring_transparency.dart';
+import 'package:trainixprogram/models/training/element_tags.dart';
+import 'package:trainixprogram/models/training/performance_criteria.dart';
 import 'package:trainixprogram/screens/page/components/mini_training/combined_assessment/assessment_models.dart';
 import 'package:trainixprogram/widgets/rubric/rubric_widgets.dart';
 
@@ -12,6 +14,8 @@ class AssessmentResultsView extends StatelessWidget {
   final int totalCount;
   final List<MissedItem> missed;
   final List<AssessmentItemResult> results;
+  final List<CriterionPracticeScore> criterionScores;
+  final List<ElementPracticeScore> elementScores;
   final VoidCallback onRetry;
   final VoidCallback onContinue;
   final String continueLabel;
@@ -26,6 +30,8 @@ class AssessmentResultsView extends StatelessWidget {
     required this.onRetry,
     required this.onContinue,
     this.results = const [],
+    this.criterionScores = const [],
+    this.elementScores = const [],
     this.continueLabel = 'Continue',
   });
 
@@ -89,6 +95,164 @@ class AssessmentResultsView extends StatelessWidget {
           fontSize: 11,
         ),
       ],
+    );
+  }
+
+  Widget _practiceCriteriaCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Practice score by performance criterion',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary(context),
+            ),
+          ),
+          const Gap(4),
+          Text(
+            'Each row is a TESDA performance criterion tagged on the quiz items you answered. Correct over tagged items for that criterion. Practice evidence only. Not a TESDA NC II grade.',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: AppColors.textMuted(context),
+            ),
+          ),
+          if (elementScores.isNotEmpty) ...[
+            const Gap(12),
+            Text(
+              'Elements in this attempt',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+            const Gap(8),
+            for (final e in elementScores)
+              _rollupRow(
+                context,
+                code: e.elementId,
+                title: elementShortLabel(e.elementId),
+                detail: elementTitle(e.elementId),
+                correct: e.correct,
+                total: e.total,
+                percent: e.percent,
+              ),
+          ],
+          if (criterionScores.isNotEmpty) ...[
+            const Gap(12),
+            Text(
+              'Performance criteria in this attempt',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+            const Gap(8),
+            for (final c in criterionScores)
+              _rollupRow(
+                context,
+                code: c.criterionId,
+                title: criterionShortLabel(c.criterionId),
+                detail: criterionLabel(c.criterionId),
+                correct: c.correct,
+                total: c.total,
+                percent: c.percent,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _rollupRow(
+    BuildContext context, {
+    required String code,
+    required String title,
+    required String detail,
+    required int correct,
+    required int total,
+    required int percent,
+  }) {
+    final ok = percent >= 75;
+    final color =
+        ok ? AppColors.successText() : AppColors.warningText();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: AppColors.listBase(context),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.border(context)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$code · $title',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                  const Gap(2),
+                  Text(
+                    detail,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.35,
+                      color: AppColors.textMuted(context),
+                    ),
+                  ),
+                  const Gap(4),
+                  Text(
+                    '$correct of $total tagged items',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Gap(8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: color.withValues(alpha: 0.35)),
+              ),
+              child: Text(
+                '$percent%',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -234,6 +398,10 @@ class AssessmentResultsView extends StatelessWidget {
                 footer:
                     'Open any item below for the score breakdown and the evidence observed in your attempt.',
               ),
+              if (criterionScores.isNotEmpty || elementScores.isNotEmpty) ...[
+                const Gap(18),
+                _practiceCriteriaCard(context),
+              ],
               if (results.isNotEmpty) ...[
                 const Gap(18),
                 Text(

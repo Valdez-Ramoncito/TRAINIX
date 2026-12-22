@@ -42,7 +42,7 @@ const voiceScenario4 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open the tech call. Say:',
       targetText:
-          'Thank you for calling Horizon Support. This is Alex. How can I help you today?',
+          'Thank you for calling Trainix Support. This is Alex. How can I help you today?',
       successReply: 'Good tech opening.',
       failReply: 'Speak the full opening line.',
     ),
@@ -98,7 +98,7 @@ const voiceScenario4 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close the call. Say:',
       targetText:
-          'Glad it is working again. Is there anything else I can help you with today? Thank you for calling Horizon Support.',
+          'Glad it is working again. Is there anything else I can help you with today? Thank you for calling Trainix Support.',
       successReply: 'Clean tech close.',
       failReply: 'Speak the full closing line.',
     ),

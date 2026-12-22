@@ -48,7 +48,7 @@ const chatScenario1 = ScenarioDefinition(
       coachPrompt:
           'Start with a full Opening Spiel so the customer knows who you are and that you can help.',
       targetText:
-          'Thank you for contacting Horizon Support. This is Alex. How may I help you today?',
+          'Thank you for contacting Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good. A complete opening builds trust right away.',
       failReply: 'Use the full guided Opening Spiel line.',
     ),
@@ -107,7 +107,7 @@ const chatScenario1 = ScenarioDefinition(
       coachPrompt:
           'Close properly: confirm success, offer further help, and sign off.',
       targetText:
-          'I am glad that worked. Is there anything else I can help you with today? Thank you for contacting Horizon Support.',
+          'I am glad that worked. Is there anything else I can help you with today? Thank you for contacting Trainix Support.',
       successReply: 'Strong closing. Guided flow complete.',
       failReply: 'Type the full guided closing line.',
     ),

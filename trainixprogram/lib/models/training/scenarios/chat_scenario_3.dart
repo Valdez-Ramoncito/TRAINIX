@@ -42,7 +42,7 @@ const chatScenario3 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open clearly for healthcare support.',
       targetText:
-          'Thank you for contacting Horizon Health Support. This is Alex. How may I help you today?',
+          'Thank you for contacting Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good healthcare opening.',
       failReply: 'Use the full healthcare opening line.',
     ),
@@ -100,7 +100,7 @@ const chatScenario3 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close politely and offer further help.',
       targetText:
-          'You are welcome. Is there anything else I can help you with today? Thank you for contacting Horizon Health Support.',
+          'You are welcome. Is there anything else I can help you with today? Thank you for contacting Trainix Support.',
       successReply: 'Strong healthcare closing.',
       failReply: 'Use the full closing line.',
     ),

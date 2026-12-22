@@ -1,7 +1,35 @@
 enum AssessmentItemKind { quiz, typing, voice }
 
-/// One scored assessment item, kept so the results panel can justify the
-/// number with the rule that produced it and the evidence observed.
+class CriterionPracticeScore {
+  final String criterionId;
+  final int correct;
+  final int total;
+
+  const CriterionPracticeScore({
+    required this.criterionId,
+    required this.correct,
+    required this.total,
+  });
+
+  int get percent => total <= 0 ? 0 : ((correct / total) * 100).round();
+
+  bool get meetsPracticePass => total > 0 && percent >= 75;
+}
+
+class ElementPracticeScore {
+  final String elementId;
+  final int correct;
+  final int total;
+
+  const ElementPracticeScore({
+    required this.elementId,
+    required this.correct,
+    required this.total,
+  });
+
+  int get percent => total <= 0 ? 0 : ((correct / total) * 100).round();
+}
+
 class AssessmentItemResult {
   final String title;
   final AssessmentItemKind kind;
@@ -46,12 +74,16 @@ class ShuffledQuestion {
   final List<String> options;
   final int correctIndex;
   final String? explanation;
+  final List<String> elementIds;
+  final List<String> criterionIds;
 
   ShuffledQuestion({
     required this.question,
     required this.options,
     required this.correctIndex,
     this.explanation,
+    this.elementIds = const [],
+    this.criterionIds = const [],
   });
 }
 

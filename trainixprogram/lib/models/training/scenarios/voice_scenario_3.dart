@@ -14,6 +14,7 @@ const voiceScenario3 = ScenarioDefinition(
     'Empathy',
     'Positive Scripting',
     'Closing Spiel',
+    'Pronunciation & Clarity',
   ],
   maxMistakes: 3,
   isGuided: false,
@@ -22,14 +23,18 @@ const voiceScenario3 = ScenarioDefinition(
     ScenarioMissionStep(id: 'open', label: 'Open the healthcare call'),
     ScenarioMissionStep(id: 'scope', label: 'Stay in support scope'),
     ScenarioMissionStep(id: 'verify', label: 'Verify before schedule changes'),
-    ScenarioMissionStep(id: 'help', label: 'Help with scheduling only'),
+    ScenarioMissionStep(
+      id: 'help',
+      label: 'Help with scheduling only, with clear pronunciation',
+    ),
     ScenarioMissionStep(id: 'close', label: 'Close the call'),
   ],
   turns: [
     ScenarioTurn(
       type: ScenarioTurnType.guide,
       text:
-          'Healthcare voice support protects privacy and stays in scope. Do not recommend medicine.',
+          '''Healthcare voice support protects privacy and stays in scope. Do not recommend medicine.
+Pronunciation and Clarity is a target here. Say dates, times, and names slowly and clearly.''',
     ),
     ScenarioTurn(
       type: ScenarioTurnType.customer,
@@ -42,13 +47,14 @@ const voiceScenario3 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open the healthcare call. Say:',
       targetText:
-          'Thank you for calling Horizon Health. This is Alex. How may I help you today?',
+          'Thank you for calling Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good healthcare opening.',
       failReply: 'Speak the full healthcare opening.',
     ),
     ScenarioTurn(
       type: ScenarioTurnType.customer,
-      text: 'Just tell me the better medicine. I am anxious and I need an answer.',
+      text:
+          'Just tell me the better medicine. I am anxious and I need an answer.',
     ),
     ScenarioTurn(
       type: ScenarioTurnType.speakExact,
@@ -98,7 +104,7 @@ const voiceScenario3 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close the call. Say:',
       targetText:
-          'You are welcome. Is there anything else I can help you with today? Thank you for calling Horizon Health.',
+          'You are welcome. Is there anything else I can help you with today? Thank you for calling Trainix Support.',
       successReply: 'Clean healthcare close.',
       failReply: 'Speak the full closing line.',
     ),
@@ -108,7 +114,8 @@ const voiceScenario3 = ScenarioDefinition(
     ),
     ScenarioTurn(
       type: ScenarioTurnType.guide,
-      text: 'Complete. Key voice lesson: empathy is fine, medical advice is not.',
+      text:
+          'Complete. Key voice lesson: empathy is fine, medical advice is not.',
     ),
   ],
 );

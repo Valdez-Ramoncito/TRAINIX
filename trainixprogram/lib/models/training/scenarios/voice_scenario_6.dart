@@ -12,7 +12,7 @@ const voiceScenario6 = ScenarioDefinition(
     'Empathy',
     'Positive Scripting',
     'Sector Knowledge',
-    'Escalation',
+    'Solution Delivery',
     'Closing Spiel',
   ],
   maxMistakes: 3,
@@ -68,7 +68,7 @@ const voiceScenario6 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close without pretending it is fully solved. Say:',
       targetText:
-          'I have completed the escalation request. Is there anything else I can help you with today? Thank you for calling Horizon Finance.',
+          'I have completed the escalation request. Is there anything else I can help you with today? Thank you for calling Trainix Support.',
       successReply: 'Professional close after escalation.',
       failReply: 'Speak the full closing line.',
     ),

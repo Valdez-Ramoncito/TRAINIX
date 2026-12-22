@@ -11,7 +11,6 @@ const chatScenario6 = ScenarioDefinition(
   targetSkills: [
     'Opening Spiel',
     'Sector Knowledge',
-    'Account Lookup',
     'Solution Delivery',
     'Closing Spiel',
   ],
@@ -138,7 +137,7 @@ const chatScenario6 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open the finance chat professionally.',
       targetText:
-          'Thank you for contacting Horizon Finance Support. This is Alex. How may I help you today?',
+          'Thank you for contacting Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good opening.',
       failReply: 'Use the full finance opening line.',
     ),
@@ -211,7 +210,7 @@ const chatScenario6 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close the chat properly.',
       targetText:
-          'You are welcome. Is there anything else I can help you with today? Thank you for contacting Horizon Finance Support.',
+          'You are welcome. Is there anything else I can help you with today? Thank you for contacting Trainix Support.',
       successReply: 'Strong close after account handling.',
       failReply: 'Use the full closing line.',
     ),

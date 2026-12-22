@@ -169,12 +169,16 @@ class QuizQuestion {
   final List<String> options;
   final int correctIndex;
   final String? explanation;
+  final List<String> elementIds;
+  final List<String> criterionIds;
 
   QuizQuestion({
     required this.question,
     required this.options,
     required this.correctIndex,
     this.explanation,
+    this.elementIds = const [],
+    this.criterionIds = const [],
   });
 }
 
@@ -211,6 +215,9 @@ class Lesson {
   bool isUnlocked;
   bool isCompleted;
   int? lastScorePercent;
+  int? confidenceRating;
+  Map<String, int> lastCriterionPercents;
+  Map<String, int> lastElementPercents;
 
   Lesson({
     required this.id,
@@ -221,11 +228,85 @@ class Lesson {
     this.isUnlocked = false,
     this.isCompleted = false,
     this.lastScorePercent,
-  });
+    this.confidenceRating,
+    Map<String, int>? lastCriterionPercents,
+    Map<String, int>? lastElementPercents,
+  })  : lastCriterionPercents = lastCriterionPercents ?? <String, int>{},
+        lastElementPercents = lastElementPercents ?? <String, int>{};
 
   bool get allAssessmentsCompleted {
     if (assessments.isEmpty) return true;
     return assessments.every((a) => a.isCompleted);
+  }
+}
+
+class AssessmentAttempt {
+  final String type;
+  final String categoryName;
+  final String? lessonId;
+  final String title;
+  final int scorePercent;
+  final bool passed;
+  final DateTime at;
+  final Map<String, int> criterionPercents;
+  final Map<String, int> elementPercents;
+
+  AssessmentAttempt({
+    required this.type,
+    required this.categoryName,
+    this.lessonId,
+    required this.title,
+    required this.scorePercent,
+    required this.passed,
+    required this.at,
+    Map<String, int>? criterionPercents,
+    Map<String, int>? elementPercents,
+  })  : criterionPercents = criterionPercents ?? <String, int>{},
+        elementPercents = elementPercents ?? <String, int>{};
+
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'category': categoryName,
+        if (lessonId != null) 'lessonId': lessonId,
+        'title': title,
+        'score': scorePercent,
+        'passed': passed,
+        'at': at.toUtc().toIso8601String(),
+        if (criterionPercents.isNotEmpty) 'criterionScores': criterionPercents,
+        if (elementPercents.isNotEmpty) 'elementScores': elementPercents,
+      };
+
+  static AssessmentAttempt? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final score = raw['score'];
+    final atRaw = raw['at'];
+    DateTime at;
+    if (atRaw is String) {
+      at = DateTime.tryParse(atRaw)?.toLocal() ?? DateTime.now();
+    } else {
+      at = DateTime.now();
+    }
+    final crit = raw['criterionScores'];
+    final el = raw['elementScores'];
+    return AssessmentAttempt(
+      type: '${raw['type'] ?? 'lesson'}',
+      categoryName: '${raw['category'] ?? ''}',
+      lessonId: raw['lessonId']?.toString(),
+      title: '${raw['title'] ?? 'Assessment'}',
+      scorePercent: score is num ? score.round() : 0,
+      passed: raw['passed'] == true,
+      at: at,
+      criterionPercents: {
+        if (crit is Map)
+          for (final e in crit.entries)
+            if (e.value is num) '${e.key}': (e.value as num).round(),
+      },
+      elementPercents: {
+        if (el is Map)
+          for (final e in el.entries)
+            if (e.value is num) '${e.key}': (e.value as num).round(),
+      },
+    );
   }
 }
 
@@ -234,13 +315,21 @@ class TrainingCategoryData {
   final List<Lesson> lessons;
   final List<Assessment> finalAssessments;
   bool isCompleted;
+  int? lastFinalScorePercent;
+  Map<String, int> lastFinalCriterionPercents;
+  Map<String, int> lastFinalElementPercents;
 
   TrainingCategoryData({
     required this.name,
     required this.lessons,
     this.finalAssessments = const [],
     this.isCompleted = false,
-  });
+    this.lastFinalScorePercent,
+    Map<String, int>? lastFinalCriterionPercents,
+    Map<String, int>? lastFinalElementPercents,
+  })  : lastFinalCriterionPercents =
+            lastFinalCriterionPercents ?? <String, int>{},
+        lastFinalElementPercents = lastFinalElementPercents ?? <String, int>{};
 
   bool get allLessonsCompleted {
     return lessons.every((l) => l.isCompleted);
@@ -297,12 +386,25 @@ class TrainingCategoryData {
     }
   }
 
-  void markFinalTestPassed() {
+  void markFinalTestPassed({
+    int? scorePercent,
+    Map<String, int>? criterionPercents,
+    Map<String, int>? elementPercents,
+  }) {
     for (final a in finalAssessments) {
       a.isCompleted = true;
       a.isPassed = true;
     }
     isCompleted = true;
+    if (scorePercent != null) {
+      lastFinalScorePercent = scorePercent;
+    }
+    if (criterionPercents != null) {
+      lastFinalCriterionPercents = Map<String, int>.from(criterionPercents);
+    }
+    if (elementPercents != null) {
+      lastFinalElementPercents = Map<String, int>.from(elementPercents);
+    }
     TrainingProgressRepository.instance.save();
   }
 
@@ -310,6 +412,36 @@ class TrainingCategoryData {
 }
 
 enum ScenarioStage { locked, chat, voice, completed }
+
+class QuizItemStat {
+  int seen = 0;
+  int wrong = 0;
+  int correct = 0;
+  DateTime? lastSeen;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'seen': seen,
+      'wrong': wrong,
+      'correct': correct,
+      if (lastSeen != null) 'lastSeen': lastSeen!.toUtc().toIso8601String(),
+    };
+  }
+
+  static QuizItemStat? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final stat = QuizItemStat();
+    final seen = raw['seen'];
+    final wrong = raw['wrong'];
+    final correct = raw['correct'];
+    stat.seen = seen is num ? seen.toInt() : 0;
+    stat.wrong = wrong is num ? wrong.toInt() : 0;
+    stat.correct = correct is num ? correct.toInt() : 0;
+    final at = raw['lastSeen'];
+    if (at is String) stat.lastSeen = DateTime.tryParse(at)?.toLocal();
+    return stat;
+  }
+}
 
 class MiniTrainingProgress {
   static bool isProfileComplete = false;
@@ -421,6 +553,9 @@ class MiniTrainingProgress {
     isProfileComplete = false;
     grandFinalUnlocked = false;
     grandFinalPassed = false;
+    lastGrandFinalScorePercent = null;
+    assessmentAttempts.clear();
+    quizItemStats.clear();
     scenarioStage = ScenarioStage.locked;
     completedChatScenarios.clear();
     completedVoiceScenarios.clear();
@@ -435,9 +570,16 @@ class MiniTrainingProgress {
     hasReviewedProgressDashboard = false;
     for (final cat in trainingData.values) {
       cat.isCompleted = false;
+      cat.lastFinalScorePercent = null;
+      cat.lastFinalCriterionPercents = <String, int>{};
+      cat.lastFinalElementPercents = <String, int>{};
       for (final lesson in cat.lessons) {
         lesson.isCompleted = false;
         lesson.isUnlocked = false;
+        lesson.lastScorePercent = null;
+        lesson.confidenceRating = null;
+        lesson.lastCriterionPercents = <String, int>{};
+        lesson.lastElementPercents = <String, int>{};
       }
       if (cat.lessons.isNotEmpty) {
         cat.lessons.first.isUnlocked = true;
@@ -466,6 +608,54 @@ class MiniTrainingProgress {
 
   static bool grandFinalUnlocked = false;
   static bool grandFinalPassed = false;
+  static int? lastGrandFinalScorePercent;
+  static final List<AssessmentAttempt> assessmentAttempts =
+      <AssessmentAttempt>[];
+
+  static const int maxAssessmentAttempts = 120;
+
+  static final Map<String, QuizItemStat> quizItemStats = {};
+
+  static void recordQuizItemResult(String question, bool correct) {
+    final key = question.trim();
+    if (key.isEmpty) return;
+    final stat = quizItemStats.putIfAbsent(key, () => QuizItemStat());
+    stat.seen += 1;
+    stat.lastSeen = DateTime.now();
+    if (correct) {
+      stat.correct += 1;
+      if (stat.wrong > 0) stat.wrong -= 1;
+    } else {
+      stat.wrong += 1;
+    }
+  }
+
+  static void recordAssessmentAttempt(AssessmentAttempt attempt) {
+    assessmentAttempts.add(attempt);
+    while (assessmentAttempts.length > maxAssessmentAttempts) {
+      assessmentAttempts.removeAt(0);
+    }
+  }
+
+  static List<AssessmentAttempt> attemptsForCategory(String categoryName) {
+    return [
+      for (final a in assessmentAttempts)
+        if (a.categoryName == categoryName) a,
+    ];
+  }
+
+  static List<double> scoreSeriesForCategory(String categoryName) {
+    return [
+      for (final a in assessmentAttempts)
+        if (a.categoryName == categoryName) a.scorePercent.toDouble(),
+    ];
+  }
+
+  static List<double> allScoreSeries() {
+    return [
+      for (final a in assessmentAttempts) a.scorePercent.toDouble(),
+    ];
+  }
 
   static ScenarioStage scenarioStage = ScenarioStage.locked;
 
@@ -487,8 +677,11 @@ class MiniTrainingProgress {
     _bumpGuidance();
   }
 
-  static void markGrandFinalPassed() {
+  static void markGrandFinalPassed({int? scorePercent}) {
     grandFinalPassed = true;
+    if (scorePercent != null) {
+      lastGrandFinalScorePercent = scorePercent;
+    }
     scenarioStage = ScenarioStage.chat;
     TrainingNotificationCenter.notifyScenarioPracticeUnlocked();
     TrainingProgressRepository.instance.save();
@@ -539,8 +732,33 @@ class MiniTrainingProgress {
       for (final lesson in c.lessons) {
         lesson.isCompleted = true;
         lesson.isUnlocked = true;
+        lesson.lastScorePercent ??= 85;
+        lesson.confidenceRating ??= 3;
+        recordAssessmentAttempt(
+          AssessmentAttempt(
+            type: 'lesson',
+            categoryName: c.name,
+            lessonId: lesson.id,
+            title: lesson.title,
+            scorePercent: lesson.lastScorePercent ?? 85,
+            passed: true,
+            at: DateTime.now(),
+          ),
+        );
       }
-      c.markFinalTestPassed();
+      final finalScore = c.lastFinalScorePercent ?? 85;
+      c.lastFinalScorePercent = finalScore;
+      recordAssessmentAttempt(
+        AssessmentAttempt(
+          type: 'category_final',
+          categoryName: c.name,
+          title: '${c.name} final',
+          scorePercent: finalScore,
+          passed: true,
+          at: DateTime.now(),
+        ),
+      );
+      c.markFinalTestPassed(scorePercent: finalScore);
     }
     for (final c in categories) {
       c.isComplete = true;
@@ -552,6 +770,17 @@ class MiniTrainingProgress {
     }
     grandFinalUnlocked = true;
     grandFinalPassed = true;
+    lastGrandFinalScorePercent ??= 85;
+    recordAssessmentAttempt(
+      AssessmentAttempt(
+        type: 'grand_final',
+        categoryName: 'Grand Final',
+        title: 'Grand Final',
+        scorePercent: lastGrandFinalScorePercent ?? 85,
+        passed: true,
+        at: DateTime.now(),
+      ),
+    );
   }
 
   static void debugUnlockScenarioPractice() {

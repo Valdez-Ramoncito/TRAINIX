@@ -7,6 +7,7 @@ import 'package:trainixprogram/components/decoration/check.dart';
 import 'package:trainixprogram/components/decoration/circle_mini.dart';
 import 'package:trainixprogram/components/size.dart';
 import 'package:trainixprogram/screens/page/components/mini_training/grand_final_assessment_screen.dart';
+import 'package:trainixprogram/screens/page/components/mini_training/mixed_review_screen.dart';
 import 'package:trainixprogram/screens/page/components/mini_training/selected_category_train_screen.dart';
 import 'package:trainixprogram/widgets/screen_help_button.dart';
 
@@ -120,6 +121,146 @@ class _CategoryTimelineState extends State<CategoryTimeline> {
     );
   }
 
+  Widget _mixedReviewCard() {
+    final completed = categories.where((c) => c.isComplete).length;
+    if (completed < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: AppColors.nextTint(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border(context)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.quiz_outlined,
+              size: 20,
+              color: AppColors.primaryText(),
+            ),
+            const Gap(10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mixed review',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                  const Gap(2),
+                  Text(
+                    'Five questions mixed from categories you finished. Practice only. It does not change your progress.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Gap(10),
+            ElevatedButton(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MixedReviewScreen(),
+                  ),
+                );
+                if (mounted) setState(() {});
+              },
+              child: const Text('Start review'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool _hasWeakQuizItems() {
+    for (final entry in trainingData.entries) {
+      for (final lesson in entry.value.lessons) {
+        if (!lesson.isCompleted) continue;
+        for (final assessment in lesson.assessments) {
+          final questions = assessment.quizQuestions;
+          if (questions == null) continue;
+          for (final q in questions) {
+            final stat = MiniTrainingProgress.quizItemStats[q.question.trim()];
+            if (stat != null && stat.wrong > 0) return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  Widget _spacedReviewCard() {
+    if (!_hasWeakQuizItems()) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: AppColors.warningWash(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border(context)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.replay_rounded,
+              size: 20,
+              color: AppColors.warningText(),
+            ),
+            const Gap(10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Spaced review',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                  const Gap(2),
+                  Text(
+                    'Up to five quiz items you missed in finished lessons. Practice only.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Gap(10),
+            ElevatedButton(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MixedReviewScreen(weakOnly: true),
+                  ),
+                );
+                if (mounted) setState(() {});
+              },
+              child: const Text('Review weak items'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final allDone = MiniTrainingProgress.allCategoriesCompleted;
@@ -154,8 +295,15 @@ class _CategoryTimelineState extends State<CategoryTimeline> {
         const Gap(16),
         Expanded(
           child: ListView.builder(
-            itemCount: categories.length + 1,
-            itemBuilder: (_, index) {
+            itemCount: categories.length + 3,
+            itemBuilder: (_, position) {
+              if (position == 0) {
+                return _mixedReviewCard();
+              }
+              if (position == 1) {
+                return _spacedReviewCard();
+              }
+              final index = position - 2;
               if (index < categories.length) {
                 var data = categories[index];
                 final trainingCategory = trainingData[data.name];

@@ -44,7 +44,7 @@ const chatScenario5 = ScenarioDefinition(
           'Choose the best opening that stays calm and ready to help.',
       options: [
         'Calm down. Fees are in the contract.',
-        'Thank you for contacting Horizon Finance Support. This is Alex. I can help review this fee with you.',
+        'Thank you for contacting Trainix Support. This is Alex. I can help review this fee with you.',
         'Okay, I will waive anything you want immediately.',
       ],
       correctIndex: 1,
@@ -114,7 +114,7 @@ const chatScenario5 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close with confirmation and further help.',
       targetText:
-          'I have submitted the review request. Is there anything else I can help you with today? Thank you for contacting Horizon Finance Support.',
+          'I have submitted the review request. Is there anything else I can help you with today? Thank you for contacting Trainix Support.',
       successReply: 'Good close under pressure.',
       failReply: 'Use the full closing line.',
     ),

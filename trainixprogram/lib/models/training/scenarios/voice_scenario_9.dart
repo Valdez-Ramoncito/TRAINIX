@@ -11,7 +11,7 @@ const voiceScenario9 = ScenarioDefinition(
   targetSkills: [
     'Opening Spiel',
     'Empathy',
-    'Account Lookup',
+    'Sector Knowledge',
     'Communication Clarity',
     'Closing Spiel',
   ],
@@ -105,7 +105,7 @@ const voiceScenario9 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open and acknowledge. Say:',
       targetText:
-          'Thank you for calling Horizon Mobile. This is Alex. I understand service interruptions are frustrating. How can I help?',
+          'Thank you for calling Trainix Support. This is Alex. I understand service interruptions are frustrating. How can I help?',
       successReply: 'Good open under frustration.',
       failReply: 'Speak the full opening acknowledgment.',
     ),
@@ -161,7 +161,7 @@ const voiceScenario9 = ScenarioDefinition(
       missionStepId: 'resolve',
       coachPrompt: 'Close the call. Say:',
       targetText:
-          'No problem at all. Is there anything else I can help you with today? Thank you for calling Horizon Mobile.',
+          'No problem at all. Is there anything else I can help you with today? Thank you for calling Trainix Support.',
       successReply: 'Strong close after a false-alarm outage.',
       failReply: 'Speak the full closing line.',
     ),

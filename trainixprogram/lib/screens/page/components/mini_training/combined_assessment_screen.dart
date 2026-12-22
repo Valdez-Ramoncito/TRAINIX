@@ -7,6 +7,7 @@ import 'package:trainixprogram/models/training/script_personalization.dart';
 import 'package:trainixprogram/models/training/soft_text_match.dart';
 import 'package:trainixprogram/models/training/training_categories.dart';
 import 'package:trainixprogram/models/training/voice_scoring/voice_score_result.dart';
+import 'package:trainixprogram/services/training_progress_repository.dart';
 import 'package:trainixprogram/screens/page/components/mini_training/combined_assessment/assessment_models.dart';
 import 'package:trainixprogram/screens/page/components/mini_training/combined_assessment/assessment_quiz_view.dart';
 import 'package:trainixprogram/screens/page/components/mini_training/combined_assessment/assessment_results_view.dart';
@@ -40,6 +41,8 @@ class _CombinedAssessmentScreenState extends State<CombinedAssessmentScreen> {
   final List<AssessmentItemResult> _results = [];
   final Map<String, int> _itemEarned = {};
   final Map<String, List<int?>> _quizPicks = {};
+  List<CriterionPracticeScore> _criterionScores = [];
+  List<ElementPracticeScore> _elementScores = [];
 
   int _itemIndex = 0;
   int _questionIndex = 0;
@@ -73,6 +76,8 @@ class _CombinedAssessmentScreenState extends State<CombinedAssessmentScreen> {
     _results.clear();
     _itemEarned.clear();
     _quizPicks.clear();
+    _criterionScores = [];
+    _elementScores = [];
 
     for (final item in _items) {
       if (item.type == AssessmentType.quiz && item.quizQuestions != null) {
@@ -86,6 +91,8 @@ class _CombinedAssessmentScreenState extends State<CombinedAssessmentScreen> {
             options: newOptions,
             correctIndex: newCorrect,
             explanation: q.explanation,
+            elementIds: q.elementIds,
+            criterionIds: q.criterionIds,
           );
         }).toList()
           ..shuffle(_random);
@@ -123,14 +130,25 @@ class _CombinedAssessmentScreenState extends State<CombinedAssessmentScreen> {
         'Correct answer: "$correctText".',
       );
       if (pick != q.correctIndex) {
-        final reason =
+        final baseReason =
             (q.explanation != null && q.explanation!.trim().isNotEmpty)
                 ? q.explanation!
                 : 'The correct answer is: $correctText';
+        final reason = q.criterionIds.isEmpty
+            ? baseReason
+            : '$baseReason TESDA check: ${q.criterionIds.join(', ')}.';
         notes.add('Q${i + 1}: $reason');
       }
     }
     final ratio = questions.isEmpty ? 0.0 : earned / questions.length;
+    for (var i = 0; i < questions.length; i++) {
+      final pick = i < picks.length ? picks[i] : null;
+      if (pick == null) continue;
+      MiniTrainingProgress.recordQuizItemResult(
+        questions[i].question,
+        pick == questions[i].correctIndex,
+      );
+    }
     _results.add(
       AssessmentItemResult(
         title: item.title,
@@ -185,9 +203,13 @@ class _CombinedAssessmentScreenState extends State<CombinedAssessmentScreen> {
 
     final q = questions[_questionIndex];
     final isCorrect = _selectedOption == q.correctIndex;
-    final reason = (q.explanation != null && q.explanation!.trim().isNotEmpty)
-        ? q.explanation!
-        : "The correct answer is: ${q.options[q.correctIndex]}";
+    final baseReason =
+        (q.explanation != null && q.explanation!.trim().isNotEmpty)
+            ? q.explanation!
+            : "The correct answer is: ${q.options[q.correctIndex]}";
+    final reason = q.criterionIds.isEmpty
+        ? baseReason
+        : '$baseReason TESDA check: ${q.criterionIds.join(', ')}.';
 
     setState(() {
       _lockedIn = true;
@@ -389,17 +411,119 @@ class _CombinedAssessmentScreenState extends State<CombinedAssessmentScreen> {
     final ratio = _totalCount > 0 ? _correctCount / _totalCount : 0.0;
     final passed = ratio >= 0.75;
     final percent = (ratio * 100).round();
-    if (!widget.isCategoryFinal) {
+    final criterionScores = _buildCriterionScores();
+    final elementScores = _buildElementScores();
+    final criterionMap = {
+      for (final s in criterionScores) s.criterionId: s.percent,
+    };
+    final elementMap = {
+      for (final s in elementScores) s.elementId: s.percent,
+    };
+    final isGrandFinal = widget.categoryName == 'Grand Final';
+    if (!widget.isCategoryFinal && !isGrandFinal) {
       widget.lesson.lastScorePercent = percent;
+      widget.lesson.lastCriterionPercents = criterionMap;
+      widget.lesson.lastElementPercents = elementMap;
     }
+    if (widget.isCategoryFinal) {
+      final categoryData = trainingData[widget.categoryName];
+      if (categoryData != null) {
+        categoryData.lastFinalScorePercent = percent;
+        categoryData.lastFinalCriterionPercents = criterionMap;
+        categoryData.lastFinalElementPercents = elementMap;
+      }
+    }
+    if (isGrandFinal) {
+      MiniTrainingProgress.lastGrandFinalScorePercent = percent;
+    }
+    final attemptType = widget.isCategoryFinal
+        ? 'category_final'
+        : (isGrandFinal ? 'grand_final' : 'lesson');
+    MiniTrainingProgress.recordAssessmentAttempt(
+      AssessmentAttempt(
+        type: attemptType,
+        categoryName: widget.categoryName,
+        lessonId: widget.isCategoryFinal || isGrandFinal
+            ? null
+            : widget.lesson.id,
+        title: widget.isCategoryFinal
+            ? '${widget.categoryName} final'
+            : (isGrandFinal ? 'Grand Final' : widget.lesson.title),
+        scorePercent: percent,
+        passed: passed,
+        at: DateTime.now(),
+        criterionPercents: criterionMap,
+        elementPercents: elementMap,
+      ),
+    );
     setState(() {
       _finished = true;
       _passed = passed;
+      _criterionScores = criterionScores;
+      _elementScores = elementScores;
     });
 
     if (passed) {
-      _applyPass();
+      _applyPass(percent: percent, criterionMap: criterionMap, elementMap: elementMap);
+    } else {
+      TrainingProgressRepository.instance.save();
     }
+  }
+
+  List<CriterionPracticeScore> _buildCriterionScores() {
+    final correct = <String, int>{};
+    final total = <String, int>{};
+    for (final entry in _shuffledQuizzes.entries) {
+      final questions = entry.value;
+      final picks = _quizPicks[entry.key] ?? const <int?>[];
+      for (var i = 0; i < questions.length; i++) {
+        final q = questions[i];
+        if (q.criterionIds.isEmpty) continue;
+        final isCorrect =
+            i < picks.length && picks[i] != null && picks[i] == q.correctIndex;
+        for (final id in q.criterionIds) {
+          total[id] = (total[id] ?? 0) + 1;
+          if (isCorrect) correct[id] = (correct[id] ?? 0) + 1;
+        }
+      }
+    }
+    final ids = total.keys.toList()..sort();
+    return [
+      for (final id in ids)
+        CriterionPracticeScore(
+          criterionId: id,
+          correct: correct[id] ?? 0,
+          total: total[id] ?? 0,
+        ),
+    ];
+  }
+
+  List<ElementPracticeScore> _buildElementScores() {
+    final correct = <String, int>{};
+    final total = <String, int>{};
+    for (final entry in _shuffledQuizzes.entries) {
+      final questions = entry.value;
+      final picks = _quizPicks[entry.key] ?? const <int?>[];
+      for (var i = 0; i < questions.length; i++) {
+        final q = questions[i];
+        if (q.elementIds.isEmpty) continue;
+        final isCorrect =
+            i < picks.length && picks[i] != null && picks[i] == q.correctIndex;
+        for (final id in q.elementIds) {
+          total[id] = (total[id] ?? 0) + 1;
+          if (isCorrect) correct[id] = (correct[id] ?? 0) + 1;
+        }
+      }
+    }
+    final ids = total.keys.toList()..sort();
+    return [
+      for (final id in ids)
+        ElementPracticeScore(
+          elementId: id,
+          correct: correct[id] ?? 0,
+          total: total[id] ?? 0,
+        ),
+    ];
   }
 
   String? _nextCategoryName() {
@@ -412,12 +536,26 @@ class _CombinedAssessmentScreenState extends State<CombinedAssessmentScreen> {
     return categories[currentIndex + 1].name;
   }
 
-  void _applyPass() {
+  void _applyPass({
+    required int percent,
+    required Map<String, int> criterionMap,
+    required Map<String, int> elementMap,
+  }) {
+    final isGrandFinal = widget.categoryName == 'Grand Final';
+    if (isGrandFinal) {
+      MiniTrainingProgress.markGrandFinalPassed(scorePercent: percent);
+      return;
+    }
+
     final categoryData = trainingData[widget.categoryName];
     if (categoryData == null) return;
 
     if (widget.isCategoryFinal) {
-      categoryData.markFinalTestPassed();
+      categoryData.markFinalTestPassed(
+        scorePercent: percent,
+        criterionPercents: criterionMap,
+        elementPercents: elementMap,
+      );
 
       final categoryListItem = categories.firstWhere(
         (c) => c.name == widget.categoryName,
@@ -497,6 +635,8 @@ class _CombinedAssessmentScreenState extends State<CombinedAssessmentScreen> {
         totalCount: _totalCount,
         missed: _missed,
         results: _results,
+        criterionScores: _criterionScores,
+        elementScores: _elementScores,
         onRetry: _retry,
         continueLabel: nextCategoryName != null
             ? 'Continue to $nextCategoryName'

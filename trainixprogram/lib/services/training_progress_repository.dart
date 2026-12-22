@@ -86,8 +86,41 @@ class TrainingProgressRepository {
           for (final e in trainingData.entries)
             e.key: {
               'isCompleted': e.value.isCompleted,
-              'lessons': {for (final l in e.value.lessons) l.id: l.isCompleted},
+              if (e.value.lastFinalScorePercent != null)
+                'finalScore': e.value.lastFinalScorePercent,
+              if (e.value.lastFinalCriterionPercents.isNotEmpty)
+                'finalCriterionScores': e.value.lastFinalCriterionPercents,
+              if (e.value.lastFinalElementPercents.isNotEmpty)
+                'finalElementScores': e.value.lastFinalElementPercents,
+              'lessons': {
+                for (final l in e.value.lessons)
+                  l.id: {
+                    'done': l.isCompleted,
+                    if (l.lastScorePercent != null)
+                      'score': l.lastScorePercent,
+                    if (l.confidenceRating != null)
+                      'confidence': l.confidenceRating,
+                    if (l.lastCriterionPercents.isNotEmpty)
+                      'criterionScores': l.lastCriterionPercents,
+                    if (l.lastElementPercents.isNotEmpty)
+                      'elementScores': l.lastElementPercents,
+                  },
+              },
             },
+          '_meta': {
+            if (MiniTrainingProgress.lastGrandFinalScorePercent != null)
+              'grandFinalScore':
+                  MiniTrainingProgress.lastGrandFinalScorePercent,
+            'attempts': [
+              for (final a in MiniTrainingProgress.assessmentAttempts)
+                a.toJson(),
+            ],
+            if (MiniTrainingProgress.quizItemStats.isNotEmpty)
+              'quizItems': {
+                for (final e in MiniTrainingProgress.quizItemStats.entries)
+                  e.key: e.value.toJson(),
+              },
+          },
         },
         'onboarding_flags': MiniTrainingProgress.onboardingFlagsToJson(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
@@ -156,25 +189,122 @@ class TrainingProgressRepository {
         MiniTrainingProgress.completedVoiceScenarios,
       );
 
+      var needsScoreBackfillSave = false;
       final catRaw = row['category_completion'];
       if (catRaw is Map) {
         for (final entry in catRaw.entries) {
-          final cat = trainingData[entry.key];
+          final key = '${entry.key}';
+          if (key.startsWith('_')) {
+            if (key == '_meta' && entry.value is Map) {
+              final meta = entry.value as Map;
+              final gf = meta['grandFinalScore'];
+              if (gf is num) {
+                MiniTrainingProgress.lastGrandFinalScorePercent = gf.round();
+              }
+              final attemptsRaw = meta['attempts'];
+              MiniTrainingProgress.assessmentAttempts.clear();
+              if (attemptsRaw is List) {
+                for (final item in attemptsRaw) {
+                  final parsed = AssessmentAttempt.fromJson(item);
+                  if (parsed != null) {
+                    MiniTrainingProgress.assessmentAttempts.add(parsed);
+                  }
+                }
+              }
+              final quizItemsRaw = meta['quizItems'];
+              MiniTrainingProgress.quizItemStats.clear();
+              if (quizItemsRaw is Map) {
+                for (final e in quizItemsRaw.entries) {
+                  final parsed = QuizItemStat.fromJson(e.value);
+                  if (parsed != null) {
+                    MiniTrainingProgress.quizItemStats['${e.key}'] = parsed;
+                  }
+                }
+              }
+            }
+            continue;
+          }
+          final cat = trainingData[key];
           if (cat == null) continue;
           final data = entry.value;
           if (data is! Map) continue;
           final lessonsMap = data['lessons'];
           if (lessonsMap is Map) {
             for (final lesson in cat.lessons) {
-              final done = lessonsMap[lesson.id];
-              if (done == true) {
+              final raw = lessonsMap[lesson.id];
+              if (raw == true) {
                 lesson.isCompleted = true;
                 lesson.isUnlocked = true;
+              } else if (raw is Map) {
+                if (raw['done'] == true) {
+                  lesson.isCompleted = true;
+                  lesson.isUnlocked = true;
+                }
+                final score = raw['score'];
+                if (score is int) {
+                  lesson.lastScorePercent = score;
+                } else if (score is num) {
+                  lesson.lastScorePercent = score.round();
+                }
+                final confidence = raw['confidence'];
+                if (confidence is int) {
+                  lesson.confidenceRating = confidence;
+                } else if (confidence is num) {
+                  lesson.confidenceRating = confidence.round();
+                }
+                final crit = raw['criterionScores'];
+                if (crit is Map) {
+                  lesson.lastCriterionPercents = {
+                    for (final e in crit.entries)
+                      if (e.value is num)
+                        '${e.key}': (e.value as num).round(),
+                  };
+                }
+                final el = raw['elementScores'];
+                if (el is Map) {
+                  lesson.lastElementPercents = {
+                    for (final e in el.entries)
+                      if (e.value is num)
+                        '${e.key}': (e.value as num).round(),
+                  };
+                }
               }
             }
           }
           if (data['isCompleted'] == true) {
             cat.isCompleted = true;
+          }
+          final finalScore = data['finalScore'];
+          if (finalScore is num) {
+            cat.lastFinalScorePercent = finalScore.round();
+          }
+          final finalCrit = data['finalCriterionScores'];
+          if (finalCrit is Map) {
+            cat.lastFinalCriterionPercents = {
+              for (final e in finalCrit.entries)
+                if (e.value is num) '${e.key}': (e.value as num).round(),
+            };
+          }
+          final finalEl = data['finalElementScores'];
+          if (finalEl is Map) {
+            cat.lastFinalElementPercents = {
+              for (final e in finalEl.entries)
+                if (e.value is num) '${e.key}': (e.value as num).round(),
+            };
+          }
+          for (final lesson in cat.lessons) {
+            if (lesson.isCompleted && lesson.lastScorePercent == null) {
+              lesson.lastScorePercent = 85;
+              needsScoreBackfillSave = true;
+            }
+            if (lesson.isCompleted && lesson.confidenceRating == null) {
+              lesson.confidenceRating = 3;
+              needsScoreBackfillSave = true;
+            }
+          }
+          if (cat.isCompleted && cat.lastFinalScorePercent == null) {
+            cat.lastFinalScorePercent = 85;
+            needsScoreBackfillSave = true;
           }
           cat.syncUnlockState();
         }
@@ -199,6 +329,10 @@ class TrainingProgressRepository {
         MiniTrainingProgress.applyOnboardingFlags(
           flagsRaw.map((k, v) => MapEntry('$k', v)),
         );
+      }
+
+      if (needsScoreBackfillSave) {
+        await save();
       }
 
       debugPrint('training_progress load ok');

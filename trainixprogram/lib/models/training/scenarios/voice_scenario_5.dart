@@ -42,7 +42,7 @@ const voiceScenario5 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open calmly and stay ready to help. Say:',
       targetText:
-          'Thank you for calling Horizon Finance. This is Alex. I can help review this fee with you.',
+          'Thank you for calling Trainix Support. This is Alex. I can help review this fee with you.',
       successReply: 'Calm professional open under pressure.',
       failReply: 'Stay professional. Speak the calm opening fully.',
     ),
@@ -98,7 +98,7 @@ const voiceScenario5 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close after the action. Say:',
       targetText:
-          'I have submitted the review request. Is there anything else I can help you with today? Thank you for calling Horizon Finance.',
+          'I have submitted the review request. Is there anything else I can help you with today? Thank you for calling Trainix Support.',
       successReply: 'Steady close under pressure.',
       failReply: 'Speak the full closing line.',
     ),

@@ -43,7 +43,7 @@ const chatScenario4 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Stay calm and open professionally.',
       targetText:
-          'Thank you for contacting Horizon Telco Support. This is Alex. How may I help you today?',
+          'Thank you for contacting Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good opening under pressure.',
       failReply: 'Use the full telco opening line.',
     ),
@@ -100,7 +100,7 @@ const chatScenario4 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close with further help and a polite sign-off.',
       targetText:
-          'I have set that up. Is there anything else I can help you with today? Thank you for contacting Horizon Telco Support.',
+          'I have set that up. Is there anything else I can help you with today? Thank you for contacting Trainix Support.',
       successReply: 'Good telco closing.',
       failReply: 'Use the full closing line.',
     ),

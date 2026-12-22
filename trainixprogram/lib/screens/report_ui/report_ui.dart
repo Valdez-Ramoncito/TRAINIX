@@ -1499,7 +1499,7 @@ class _ReportUIState extends State<ReportUI> {
             },
             colorFor: levelColor,
             subtitle:
-                'Compare each skill across customers in this session. Expand for pass-mark context and reading of the bars.',
+                'Session average per skill. Expand for pass-mark context, customer-to-customer change, and bar reading. Same pattern as Overview All categories, scoped to this session.',
             seriesLabel: 'Customers',
           ),
           const Gap(12),
@@ -2503,9 +2503,27 @@ class _ReportUIState extends State<ReportUI> {
                         ),
                       ),
                     ),
+                  ] else if (deducted >= 0.05) ...[
+                    Text(
+                      'Why points were removed',
+                      style: TextStyle(
+                        color: AppColors.secondaryText(),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Gap(6),
+                    Text(
+                      'No quoted agent line was stored for this skill average. Typical gaps: ${gapExamples ?? 'missing specific evidence'}. Open a single customer report for line-level detail when available.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary(context),
+                        fontSize: 11,
+                        height: 1.35,
+                      ),
+                    ),
                   ],
                   if (suggestions.isNotEmpty) ...[
-                    if (evidenceNotes.isNotEmpty) const Gap(8),
+                    const Gap(8),
                     Text(
                       'Try a stronger line',
                       style: TextStyle(
@@ -4096,6 +4114,50 @@ class CustomerReportDetailScreen extends StatelessWidget {
                                   height: 1.4,
                                 ),
                               ),
+                              if (c.value < 9.95) ...[
+                                const Gap(10),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.listBase(context),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: AppColors.border(context),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Your line that affected this score',
+                                        style: TextStyle(
+                                          color: AppColors.textPrimary(context),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const Gap(4),
+                                      Text(
+                                        quote.isNotEmpty
+                                            ? '"$quote"'
+                                            : 'No agent line was stored for this skill. The note above still explains the gap. New sessions capture the quoted line when the evaluator returns one.',
+                                        style: TextStyle(
+                                          color: quote.isNotEmpty
+                                              ? AppColors.textPrimary(context)
+                                              : AppColors.textMuted(context),
+                                          fontSize: 12,
+                                          height: 1.4,
+                                          fontStyle: quote.isNotEmpty
+                                              ? FontStyle.italic
+                                              : FontStyle.normal,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                               if (dim != null &&
                                   dim.deductionAnchors.isNotEmpty) ...[
                                 const Gap(10),
@@ -4139,18 +4201,6 @@ class CustomerReportDetailScreen extends StatelessWidget {
                                         ),
                                       ),
                                     ],
-                                  ),
-                                ),
-                              ],
-                              if (quote.isNotEmpty) ...[
-                                const Gap(8),
-                                Text(
-                                  'From the conversation: "$quote"',
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary(context),
-                                    fontSize: 12,
-                                    fontStyle: FontStyle.italic,
-                                    height: 1.35,
                                   ),
                                 ),
                               ],
@@ -4475,7 +4525,6 @@ class _ReportCollapsibleCategoryScoresState
     final expanded = _expandedLabel == label;
     final insight = CategoryTrendInsight.fromSeries(
       series,
-      currentOverride: score,
       passBar: SharedCompetencies.passBar,
     );
 
@@ -4561,6 +4610,33 @@ class _ReportCollapsibleCategoryScoresState
                     height: 1.4,
                   ),
                 ),
+                const Gap(8),
+                Text(
+                  series.length <= 1
+                      ? 'Only one customer in this session for $label. Add more customers to compare the same skill across the session.'
+                      : 'Same skill across ${series.length} customers in this session. Bars below are customer order in the session, left to right.',
+                  style: TextStyle(
+                    color: AppColors.textMuted(context),
+                    fontSize: 11,
+                    height: 1.35,
+                  ),
+                ),
+                if (insight.vsPass != null) ...[
+                  const Gap(6),
+                  Text(
+                    insight.vsPass! >= 0
+                        ? 'Session average is ${insight.vsPass!.toStringAsFixed(1)} above the ${SharedCompetencies.passBar.toStringAsFixed(1)} practice pass mark.'
+                        : 'Session average is ${insight.vsPass!.abs().toStringAsFixed(1)} below the ${SharedCompetencies.passBar.toStringAsFixed(1)} practice pass mark.',
+                    style: TextStyle(
+                      color: insight.vsPass! >= 0
+                          ? AppColors.primaryText()
+                          : AppColors.warningText(),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
                 const Gap(10),
                 Text(
                   'How the change numbers are calculated',
@@ -4572,7 +4648,7 @@ class _ReportCollapsibleCategoryScoresState
                 ),
                 const Gap(6),
                 Text(
-                  'Change = latest score minus the comparison score. Positive means higher than before. Negative means lower.',
+                  'Change = latest customer score minus the previous customer score for this skill in this session. Positive means higher than the previous customer.',
                   style: TextStyle(
                     color: AppColors.textMuted(context),
                     fontSize: 11,

@@ -74,6 +74,119 @@ class _ScenarioPracticeScreenState extends State<ScenarioPracticeScreen> {
     );
   }
 
+
+  Widget _stageOverviewCard(BuildContext context, List<ScenarioDefinition> scenarios) {
+    final done = scenarios.where((s) => _completed.contains(s.id)).length;
+    final body = TextStyle(
+      fontSize: 12,
+      height: 1.4,
+      color: AppColors.textSecondary(context),
+    );
+    final muted = TextStyle(
+      fontSize: 11,
+      height: 1.35,
+      color: AppColors.textMuted(context),
+    );
+    final link = TextStyle(
+      fontSize: 11,
+      color: AppColors.primaryText(),
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _isChat
+                ? 'Apply Mini Training skills in guided then independent non-voice customer cases.'
+                : 'Apply the same skills in voice cases, including Account Lookup where required.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: AppColors.textPrimary(context),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const Gap(8),
+          Text(
+            'Module goal: clear each scenario in order. Completing this stage unlocks the next training path step.',
+            style: body,
+          ),
+          const Gap(8),
+          Text(
+            'What you practice: opening, empathy, problem confirmation, solution delivery, closing, and sector-safe habits under a realistic customer situation.',
+            style: body,
+          ),
+          const Gap(10),
+          Text('Sources and how scenarios were formed', style: muted),
+          const Gap(4),
+          Text(
+            'Call Center training aligned to the TESDA TR Contact Center Services NC II, which supplies the competency outcomes. Scenario cases, mission steps, and agent lines are original TRAINIX practice designs (Trainix Support). Industry guides confirm practice-heavy training patterns only.',
+            style: body,
+          ),
+          const Gap(4),
+          SelectableText(
+            'https://www.tesda.gov.ph/Downloadables/TR%20Contact%20Center%20Services%20NC%20II.pdf',
+            style: link,
+          ),
+          const Gap(4),
+          SelectableText(
+            'https://taptalent.ai/glossary/call-center-training/',
+            style: link,
+          ),
+          const Gap(4),
+          SelectableText(
+            'https://justcall.io/blog/11-best-practices-call-center-agent-training-guide.html',
+            style: link,
+          ),
+          const Gap(10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.chipBg(context),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${scenarios.length} scenarios',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.chipBg(context),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '$done completed',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scenarios = _scenarios;
@@ -93,21 +206,12 @@ class _ScenarioPracticeScreenState extends State<ScenarioPracticeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${widget.stageName} Scenario Practice',
+                (_isChat ? 'Non-Voice' : widget.stageName) + ' Scenario Practice',
                 style:
                     const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
               ),
-              const Gap(8),
-              Text(
-                _isChat
-                    ? 'Predefined non-voice scenarios by sector. Difficulty increases as you go.'
-                    : 'Voice scenarios including Account Lookup, no-lookup, and already-resolved cases.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary(context),
-                  height: 1.4,
-                ),
-              ),
+              const Gap(12),
+              _stageOverviewCard(context, scenarios),
               if (TrainixDebug.unlocked) ...[
                 const Gap(12),
                 Align(

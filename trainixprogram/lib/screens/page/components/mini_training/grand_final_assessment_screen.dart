@@ -16,11 +16,24 @@ class GrandFinalAssessmentScreen extends StatefulWidget {
 class _GrandFinalAssessmentScreenState
     extends State<GrandFinalAssessmentScreen> {
   void _debugSkip() {
-    MiniTrainingProgress.markGrandFinalPassed();
+    const debugScore = 85;
+    MiniTrainingProgress.recordAssessmentAttempt(
+      AssessmentAttempt(
+        type: 'grand_final',
+        categoryName: 'Grand Final',
+        title: 'Grand Final',
+        scorePercent: debugScore,
+        passed: true,
+        at: DateTime.now(),
+      ),
+    );
+    MiniTrainingProgress.markGrandFinalPassed(scorePercent: debugScore);
     setState(() {});
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text("DEBUG: Grand Final skipped")));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('DEBUG: Grand Final skipped · stored 85%'),
+      ),
+    );
     Navigator.of(context).pop(true);
   }
 
@@ -51,8 +64,7 @@ class _GrandFinalAssessmentScreenState
       ),
     );
 
-    if (result == true) {
-      MiniTrainingProgress.markGrandFinalPassed();
+    if (result == true || result is Map) {
       if (mounted) Navigator.of(context).pop(true);
     }
   }
@@ -116,8 +128,12 @@ class _GrandFinalAssessmentScreenState
                 width: double.infinity,
                 height: 40,
                 child: OutlinedButton(
-                  onPressed: alreadyPassed ? null : _debugSkip,
-                  child: const Text("DEBUG: Skip Grand Final"),
+                  onPressed: _debugSkip,
+                  child: Text(
+                    alreadyPassed
+                        ? 'DEBUG: Re-store Grand Final 85%'
+                        : 'DEBUG: Skip Grand Final',
+                  ),
                 ),
               ),
             ],

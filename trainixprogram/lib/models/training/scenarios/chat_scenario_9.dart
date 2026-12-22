@@ -125,7 +125,7 @@ const chatScenario9 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open and acknowledge the frustration.',
       targetText:
-          'Thank you for contacting Horizon Telco Support. This is Alex. I understand how disruptive connection issues can be, and I can help check this now.',
+          'Thank you for contacting Trainix Support. This is Alex. I understand how disruptive connection issues can be, and I can help check this now.',
       successReply: 'Good calm start.',
       failReply: 'Use the guided opening and empathy line.',
     ),
@@ -187,7 +187,7 @@ const chatScenario9 = ScenarioDefinition(
       missionStepId: 'resolve',
       coachPrompt: 'Close politely.',
       targetText:
-          'I am glad it is working now. Is there anything else I can help you with today? Thank you for contacting Horizon Telco Support.',
+          'I am glad it is working now. Is there anything else I can help you with today? Thank you for contacting Trainix Support.',
       successReply: 'Good close on a false-alarm case.',
       failReply: 'Use the full closing line.',
     ),

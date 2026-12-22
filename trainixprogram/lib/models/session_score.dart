@@ -723,6 +723,24 @@ class SharedCompetencies {
   }
 }
 
+/// One scored observation for a competency on the Progress Dashboard charts.
+class CategoryScorePoint {
+  final double score;
+  final DateTime at;
+  final String label;
+  final String sector;
+  /// 1-based practice session order in history (oldest = 1).
+  final int sessionNumber;
+
+  const CategoryScorePoint({
+    required this.score,
+    required this.at,
+    this.label = '',
+    this.sector = '',
+    this.sessionNumber = 0,
+  });
+}
+
 class CategoryTrendInsight {
   final String statusLabel;
   final String summary;
@@ -777,7 +795,12 @@ class CategoryTrendInsight {
         current: 0,
       );
     }
-    final current = currentOverride ?? series.last;
+    // When series has points, always use the latest series value for change
+    // math. currentOverride is only for empty-series single-score display.
+    // Mixing lifetime average with session/customer points caused wrong deltas.
+    final current = series.isNotEmpty
+        ? series.last
+        : (currentOverride ?? 0);
     if (series.isEmpty) {
       final vsPass = current - passBar;
       final status = current >= SharedCompetencies.strongBar
@@ -821,10 +844,16 @@ class CategoryTrendInsight {
     final vsBest = current - best;
     final vsPass = current - passBar;
 
+    // Prefer recent-trend (vs last up to 3) so one soft session does not
+    // erase a real upward path. Short-term still counts when trend is thin.
     String statusLabel;
-    if (vsPrevious != null && vsPrevious >= 0.3) {
+    if (vsLast3 != null && vsLast3 >= 0.3) {
       statusLabel = 'Improving';
-    } else if (vsPrevious != null && vsPrevious <= -0.3) {
+    } else if (vsPrevious != null && vsPrevious >= 0.3) {
+      statusLabel = 'Improving';
+    } else if (vsPrevious != null &&
+        vsPrevious <= -0.3 &&
+        (vsLast3 == null || vsLast3 <= -0.15)) {
       statusLabel = 'Declining';
     } else if (series.length >= 2) {
       statusLabel = 'Steady';
@@ -841,34 +870,34 @@ class CategoryTrendInsight {
     String? vsPreviousExplain;
     if (previousScore != null && vsPrevious != null) {
       vsPreviousExplain =
-          '${current.toStringAsFixed(1)} (latest) − ${previousScore.toStringAsFixed(1)} (previous) = ${_signed(vsPrevious)}';
+          '${current.toStringAsFixed(1)} (latest session for this skill) − ${previousScore.toStringAsFixed(1)} (previous session for this skill) = ${_signed(vsPrevious)}';
     }
     String? vsLast3Explain;
     if (last3Avg != null && vsLast3 != null) {
       vsLast3Explain =
-          '${current.toStringAsFixed(1)} (latest) − ${last3Avg.toStringAsFixed(1)} (avg of up to 3 earlier) = ${_signed(vsLast3)}';
+          '${current.toStringAsFixed(1)} (latest session) − ${last3Avg.toStringAsFixed(1)} (avg of up to 3 earlier sessions for this skill) = ${_signed(vsLast3)}';
     }
     final vsPassExplain =
-        '${current.toStringAsFixed(1)} (this score) − ${passBar.toStringAsFixed(1)} (pass mark) = ${_signed(vsPass)}';
+        '${current.toStringAsFixed(1)} (latest) − ${passBar.toStringAsFixed(1)} (pass mark) = ${_signed(vsPass)}';
     final vsBestExplain =
-        '${current.toStringAsFixed(1)} (latest) − ${best.toStringAsFixed(1)} (your best so far) = ${_signed(vsBest)}';
+        '${current.toStringAsFixed(1)} (latest) − ${best.toStringAsFixed(1)} (your best for this skill) = ${_signed(vsBest)}';
 
     String summary;
     if (series.length < 2) {
       summary =
-          'Latest score ${current.toStringAsFixed(1)}. ${vsPass >= 0 ? 'At or above' : 'Below'} the ${passBar.toStringAsFixed(1)} pass mark. Complete another session to compare progress.';
+          'Latest session score ${current.toStringAsFixed(1)}. ${vsPass >= 0 ? 'At or above' : 'Below'} the ${passBar.toStringAsFixed(1)} pass mark. Complete another session to compare progress on this skill.';
     } else if (statusLabel == 'Improving') {
       summary =
-          'This skill is improving. Latest ${current.toStringAsFixed(1)} is ${_signed(vsPrevious!)} from the previous point (${previousScore!.toStringAsFixed(1)}). ${vsPass >= 0 ? 'You are at or above the pass mark.' : 'You are still below the ${passBar.toStringAsFixed(1)} pass mark.'} Keep the habits that lifted this skill.';
+          'Improving on this skill. Latest session ${current.toStringAsFixed(1)} is ${_signed(vsPrevious!)} versus the previous session for this same skill (${previousScore!.toStringAsFixed(1)}). ${vsPass >= 0 ? 'At or above the pass mark.' : 'Still below the ${passBar.toStringAsFixed(1)} pass mark.'}';
     } else if (statusLabel == 'Declining') {
       summary =
-          'This skill declined. Latest ${current.toStringAsFixed(1)} is ${_signed(vsPrevious!)} from the previous point (${previousScore!.toStringAsFixed(1)}). Review Script Guide examples for this skill before the next session.';
+          'Declining on this skill. Latest session ${current.toStringAsFixed(1)} is ${_signed(vsPrevious!)} versus the previous session for this same skill (${previousScore!.toStringAsFixed(1)}). Review Script Guide examples for this skill before the next session.';
     } else if (current < passBar) {
       summary =
-          'Still under the ${passBar.toStringAsFixed(1)} pass mark at ${current.toStringAsFixed(1)}. Treat this as a practice priority.';
+          'Still under the ${passBar.toStringAsFixed(1)} pass mark at latest session ${current.toStringAsFixed(1)}. Treat this as a practice priority.';
     } else {
       summary =
-          'Holding steady near ${current.toStringAsFixed(1)}. Small gains here still move overall.';
+          'Steady on this skill. Latest session ${current.toStringAsFixed(1)} is close to the previous session for the same skill.';
     }
 
     return CategoryTrendInsight(
@@ -892,21 +921,80 @@ class CategoryTrendInsight {
   }
 }
 
+/// One skill move used in the Overview progress cards.
+class ProgressEvidenceItem {
+  final String skill;
+  final double previous;
+  final double latest;
+  final double delta;
+  final bool rising;
+  /// Average of up to 3 sessions before the latest.
+  final double? trendBaseline;
+  /// Latest minus trend baseline (more stable than last-vs-previous alone).
+  final double? deltaVsTrend;
+  final double? firstScore;
+  /// Latest minus first scored session for this skill.
+  final double? deltaVsJourney;
+  final bool isPersonalBest;
+  final bool crossedPass;
+
+  const ProgressEvidenceItem({
+    required this.skill,
+    required this.previous,
+    required this.latest,
+    required this.delta,
+    required this.rising,
+    this.trendBaseline,
+    this.deltaVsTrend,
+    this.firstScore,
+    this.deltaVsJourney,
+    this.isPersonalBest = false,
+    this.crossedPass = false,
+  });
+}
+
 /// Card-level story across skills for General analysis.
 class GeneralAnalysisNarrative {
   final String headline;
   final String body;
+  final String progressLabel;
+  final String plainExplain;
   final List<String> improving;
   final List<String> softening;
   final List<String> underPass;
+  final List<String> evidenceLines;
+  final List<ProgressEvidenceItem> evidenceItems;
+  final double avg;
+  final double passRate;
+  final double passBar;
+  final String strongestName;
+  final double strongestAvg;
+  final String focusName;
+  final double focusAvg;
 
   const GeneralAnalysisNarrative({
     required this.headline,
     required this.body,
+    required this.progressLabel,
+    required this.plainExplain,
+    required this.avg,
+    required this.passRate,
+    required this.passBar,
+    required this.strongestName,
+    required this.strongestAvg,
+    required this.focusName,
+    required this.focusAvg,
     this.improving = const [],
     this.softening = const [],
     this.underPass = const [],
+    this.evidenceLines = const [],
+    this.evidenceItems = const [],
   });
+
+  static String _signed(double v) {
+    final sign = v > 0 ? '+' : '';
+    return '$sign${v.toStringAsFixed(1)}';
+  }
 
   static GeneralAnalysisNarrative fromCategorySeries(
     Map<String, List<double>> categorySeries, {
@@ -919,64 +1007,123 @@ class GeneralAnalysisNarrative {
     final improving = <String>[];
     final declining = <String>[];
     final underPass = <String>[];
+    final evidenceLines = <String>[];
+    final evidenceItems = <ProgressEvidenceItem>[];
+
     for (final entry in categorySeries.entries) {
       final series = entry.value;
       if (series.isEmpty) continue;
       final insight = CategoryTrendInsight.fromSeries(series);
+      if (insight.previousScore != null && series.length >= 2) {
+        final shortUp = (insight.vsPrevious ?? 0) >= 0.3;
+        final trendUp =
+            insight.vsLast3 != null && insight.vsLast3! >= 0.3;
+        final rising = shortUp || trendUp;
+        final first = series.first;
+        final journey = insight.current - first;
+        final crossedPass = insight.previousScore! < passBar &&
+            insight.current >= passBar;
+        final isBest = insight.best != null &&
+            (insight.current - insight.best!).abs() < 0.05 &&
+            series.length >= 2;
+        evidenceItems.add(
+          ProgressEvidenceItem(
+            skill: entry.key,
+            previous: insight.previousScore!,
+            latest: insight.current,
+            delta: insight.vsPrevious ?? 0,
+            rising: rising,
+            trendBaseline: insight.last3Avg,
+            deltaVsTrend: insight.vsLast3,
+            firstScore: first,
+            deltaVsJourney: journey,
+            isPersonalBest: isBest,
+            crossedPass: crossedPass,
+          ),
+        );
+      }
       if (insight.statusLabel == 'Improving') improving.add(entry.key);
       if (insight.statusLabel == 'Declining') declining.add(entry.key);
       if (insight.current < passBar) underPass.add(entry.key);
     }
 
-    String headline;
+    evidenceItems.sort((a, b) {
+      final ta = (a.deltaVsTrend ?? a.delta).abs();
+      final tb = (b.deltaVsTrend ?? b.delta).abs();
+      return tb.compareTo(ta);
+    });
+
+    late final String progressLabel;
+    late final String headline;
+    late final String plainExplain;
     if (improving.isNotEmpty && declining.isEmpty) {
-      headline = 'Overall picture: skills are trending up';
+      progressLabel = 'Improving';
+      headline = 'You are improving overall';
+      plainExplain =
+          'We look at recent trend across sessions, not only the last call. Skills that rose versus their recent average count as improving.';
     } else if (declining.isNotEmpty && improving.isEmpty) {
-      headline = 'Overall picture: some skills need attention';
+      progressLabel = 'Ready to grow';
+      headline = 'You have a clear path to grow';
+      plainExplain =
+          'Some skills dipped versus recent practice. That is useful signal, not a setback. Your strongest areas still show what you can repeat.';
     } else if (improving.isNotEmpty && declining.isNotEmpty) {
-      headline = 'Overall picture: mixed progress';
+      progressLabel = 'Mixed with wins';
+      headline = 'Wins and practice targets together';
+      plainExplain =
+          'You improved in some skills and have room to grow in others. Keep the wins, then practice the focus skills next.';
     } else if (avg >= SharedCompetencies.strongBar) {
-      headline = 'Overall picture: strong practice level';
+      progressLabel = 'Strong and steady';
+      headline = 'Strong practice level, holding steady';
+      plainExplain =
+          'Your recent scores are holding at a high level. Consistency here is progress too.';
     } else if (avg >= passBar) {
-      headline = 'Overall picture: solid passing range';
+      progressLabel = 'On track';
+      headline = 'You are on track';
+      plainExplain =
+          'You are in the pass range overall. Small focused practice can push more skills into the strong range.';
     } else {
-      headline = 'Overall picture: still building foundations';
+      progressLabel = 'Building your base';
+      headline = 'You are building your base';
+      plainExplain =
+          'Every session adds proof. Watch for skills that rise above the pass mark and personal bests as you practice.';
     }
 
-    final parts = <String>[];
-    parts.add(
-      'Your average overall is ${avg.toStringAsFixed(1)} with ${(passRate * 100).toStringAsFixed(0)}% of scored customers at or above the ${passBar.toStringAsFixed(1)} pass mark.',
-    );
-    parts.add(
-      'Strongest skill right now is ${strongest.key} (${strongest.value.toStringAsFixed(1)}). Focus skill is ${weakest.key} (${weakest.value.toStringAsFixed(1)}).',
-    );
-    if (improving.isNotEmpty) {
-      parts.add(
-        'Improving: ${improving.take(3).join(', ')}${improving.length > 3 ? ', and more' : ''}.',
-      );
-    }
-    if (declining.isNotEmpty) {
-      parts.add(
-        'Declining: ${declining.take(3).join(', ')}${declining.length > 3 ? ', and more' : ''}. Open those skills below to see the numbers.',
+    for (final item in evidenceItems.take(8)) {
+      evidenceLines.add(
+        '${item.skill}: ${item.previous.toStringAsFixed(1)} → ${item.latest.toStringAsFixed(1)} (${_signed(item.delta)})',
       );
     }
     if (underPass.isNotEmpty) {
-      parts.add(
-        '${underPass.length} skill${underPass.length == 1 ? '' : 's'} still sit under the pass mark.',
+      evidenceLines.add(
+        'Grow next: ${underPass.take(4).join(', ')}${underPass.length > 4 ? ', and more' : ''}.',
       );
     }
-    if (improving.isEmpty && declining.isEmpty) {
-      parts.add(
-        'Expand any skill below to see how the latest score compares with previous sessions, the pass mark, and your personal best.',
+    if (evidenceLines.isEmpty) {
+      evidenceLines.add(
+        'Complete a few practice sessions to unlock trend and journey comparisons.',
       );
     }
 
+    final body =
+        'Overall average ${avg.toStringAsFixed(1)}. ${(passRate * 100).toStringAsFixed(0)}% of scored customers at or above ${passBar.toStringAsFixed(1)}.';
+
     return GeneralAnalysisNarrative(
       headline: headline,
-      body: parts.join(' '),
+      body: body,
+      progressLabel: progressLabel,
+      plainExplain: plainExplain,
+      avg: avg,
+      passRate: passRate,
+      passBar: passBar,
+      strongestName: strongest.key,
+      strongestAvg: strongest.value,
+      focusName: weakest.key,
+      focusAvg: weakest.value,
       improving: improving,
       softening: declining,
       underPass: underPass,
+      evidenceLines: evidenceLines,
+      evidenceItems: evidenceItems,
     );
   }
 }

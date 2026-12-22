@@ -14,6 +14,7 @@ const voiceScenario1 = ScenarioDefinition(
     'Active Listening',
     'Solution Delivery',
     'Closing Spiel',
+    'Pace & Speed',
   ],
   maxMistakes: 3,
   isGuided: true,
@@ -21,7 +22,7 @@ const voiceScenario1 = ScenarioDefinition(
   missionSteps: [
     ScenarioMissionStep(id: 'open', label: 'Open the call clearly'),
     ScenarioMissionStep(id: 'empathy', label: 'Acknowledge the annoyance'),
-    ScenarioMissionStep(id: 'confirm', label: 'Confirm the slow-data issue'),
+    ScenarioMissionStep(id: 'confirm', label: 'Confirm the slow-data issue at a steady pace'),
     ScenarioMissionStep(id: 'solve', label: 'Offer a simple network check'),
     ScenarioMissionStep(id: 'close', label: 'Close the call cleanly'),
   ],
@@ -37,6 +38,11 @@ const voiceScenario1 = ScenarioDefinition(
           'On voice, keep sentences short and steady. Record, speak, then stop for a transcript check.',
     ),
     ScenarioTurn(
+      type: ScenarioTurnType.guide,
+      text:
+          'Pace and Speed is a target here. Speak a little slower than usual, and give each sentence room to land.',
+    ),
+    ScenarioTurn(
       type: ScenarioTurnType.customer,
       text:
           'My data has been crawling since you changed my plan yesterday. Streaming barely works.',
@@ -48,7 +54,7 @@ const voiceScenario1 = ScenarioDefinition(
       coachPrompt:
           'Open the call with a clear spoken greeting. Press record and say:',
       targetText:
-          'Thank you for calling Horizon Mobile. This is Alex speaking. How can I help you today?',
+          'Thank you for calling Trainix Support. This is Alex speaking. How can I help you today?',
       successReply: 'Solid voice opening. Short and clear.',
       failReply: 'Try again. Speak the full opening line at a steady pace.',
     ),
@@ -105,7 +111,7 @@ const voiceScenario1 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close the call with help offer and sign-off. Say:',
       targetText:
-          'Glad that helped. Is there anything else I can assist with today? Thank you for calling Horizon Mobile.',
+          'Glad that helped. Is there anything else I can assist with today? Thank you for calling Trainix Support.',
       successReply: 'Clean voice close. Guided call complete.',
       failReply: 'Try again. Speak the full closing line.',
     ),

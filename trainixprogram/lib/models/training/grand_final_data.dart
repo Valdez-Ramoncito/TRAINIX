@@ -6,7 +6,7 @@ final List<Assessment> grandFinalAssessments = [
     type: AssessmentType.quiz,
     title: "Grand Final Quiz",
     instructions:
-        "This is a mixed final across all categories. Some items combine more than one skill. Perfect score required.",
+        "This is a mixed final across all categories. Some items combine more than one skill. Pass mark is 75 percent.",
     quizQuestions: [
       QuizQuestion(
         question:
@@ -17,6 +17,8 @@ final List<Assessment> grandFinalAssessments = [
           "Transfer immediately without greeting",
         ],
         correctIndex: 1,
+        elementIds: ['366-E1'],
+        criterionIds: ['366-E1-PC1'],
         explanation:
             "Every call still starts with a proper Opening Spiel, then you listen to the concern.",
       ),
@@ -29,6 +31,8 @@ final List<Assessment> grandFinalAssessments = [
           "I cannot enable that feature, but here is what we can do instead.",
         ],
         correctIndex: 2,
+        elementIds: ['367-E2'],
+        criterionIds: ['367-E2-PC1'],
         explanation:
             "Positive scripting states the limit honestly and offers a helpful alternative.",
       ),
@@ -40,6 +44,8 @@ final List<Assessment> grandFinalAssessments = [
           "Tell them it is not a big issue",
         ],
         correctIndex: 1,
+        elementIds: ['367-E1'],
+        criterionIds: ['367-E1-PC1'],
         explanation:
             "Empathy comes first. Acknowledge the feeling, then guide the next step.",
       ),
@@ -52,6 +58,8 @@ final List<Assessment> grandFinalAssessments = [
           "Change the topic to save time",
         ],
         correctIndex: 1,
+        elementIds: ['365-E2'],
+        criterionIds: ['365-E2-PC1'],
         explanation:
             "Active listening means letting them finish and confirming the issue before solving.",
       ),
@@ -64,6 +72,8 @@ final List<Assessment> grandFinalAssessments = [
           "Offer a random workaround with no diagnosis",
         ],
         correctIndex: 1,
+        elementIds: ['366-E2'],
+        criterionIds: ['366-E2-PC1'],
         explanation:
             "Gather symptoms and clarify the real failure before choosing a fix.",
       ),
@@ -75,6 +85,8 @@ final List<Assessment> grandFinalAssessments = [
           "Use heavy jargon as fast as possible",
         ],
         correctIndex: 0,
+        elementIds: ['366-E1'],
+        criterionIds: ['366-E1-PC1'],
         explanation:
             "Clear solution delivery uses simple steps and confirms the customer can follow.",
       ),
@@ -87,6 +99,8 @@ final List<Assessment> grandFinalAssessments = [
           "Your refund has been processed. You should see it in 3 to 5 business days.",
         ],
         correctIndex: 2,
+        elementIds: ['365-E1'],
+        criterionIds: ['365-E1-PC2'],
         explanation:
             "Specific timing is clearer than vague words like soon or later.",
       ),
@@ -99,6 +113,8 @@ final List<Assessment> grandFinalAssessments = [
           "Guess the details from memory",
         ],
         correctIndex: 1,
+        elementIds: ['366-E2'],
+        criterionIds: ['366-E2-PC1'],
         explanation:
             "In finance, verify identity before sharing sensitive account information.",
       ),
@@ -111,6 +127,8 @@ final List<Assessment> grandFinalAssessments = [
           "Guess based on online trends",
         ],
         correctIndex: 1,
+        elementIds: ['366-E3'],
+        criterionIds: ['366-E3-PC3'],
         explanation:
             "Healthcare support protects privacy and does not give unauthorized clinical advice.",
       ),
@@ -122,6 +140,8 @@ final List<Assessment> grandFinalAssessments = [
           "Ignore the affected number",
         ],
         correctIndex: 0,
+        elementIds: ['366-E2'],
+        criterionIds: ['366-E2-PC2'],
         explanation:
             "Confirm the service and check known outages before long troubleshooting.",
       ),
@@ -133,6 +153,8 @@ final List<Assessment> grandFinalAssessments = [
           "I am transferring you for no reason.",
         ],
         correctIndex: 1,
+        elementIds: ['366-E1'],
+        criterionIds: ['366-E1-PC1'],
         explanation:
             "A strong close summarizes, offers further help, and ends politely.",
       ),
@@ -145,6 +167,8 @@ final List<Assessment> grandFinalAssessments = [
           "Speak faster to finish sooner",
         ],
         correctIndex: 1,
+        elementIds: ['365-E1'],
+        criterionIds: ['365-E1-PC1', '365-E1-PC2'],
         explanation:
             "Pace should stay calm and steady, especially on important steps.",
       ),
@@ -157,6 +181,8 @@ final List<Assessment> grandFinalAssessments = [
           "Refuse to repeat it",
         ],
         correctIndex: 1,
+        elementIds: ['365-E1'],
+        criterionIds: ['365-E1-PC2'],
         explanation: "Clear pronunciation reduces repeats and frustration.",
       ),
       QuizQuestion(
@@ -167,6 +193,8 @@ final List<Assessment> grandFinalAssessments = [
           "Say you know like basically while thinking",
         ],
         correctIndex: 1,
+        elementIds: ['365-E1'],
+        criterionIds: ['365-E1-PC1', '365-E1-PC2'],
         explanation:
             "A short clean pause sounds more professional than filler words.",
       ),
@@ -179,6 +207,8 @@ final List<Assessment> grandFinalAssessments = [
           "Playful and casual",
         ],
         correctIndex: 0,
+        elementIds: ['367-E2'],
+        criterionIds: ['367-E2-PC2'],
         explanation: "With upset customers, keep a calm professional tone.",
       ),
       QuizQuestion(
@@ -190,6 +220,8 @@ final List<Assessment> grandFinalAssessments = [
           "Sure, I will waive anything you want.",
         ],
         correctIndex: 1,
+        elementIds: ['367-E1', '367-E2'],
+        criterionIds: ['367-E1-PC1', '367-E2-PC1'],
         explanation:
             "Acknowledge the feeling, stay honest about limits, and offer what you can do.",
       ),
@@ -202,6 +234,8 @@ final List<Assessment> grandFinalAssessments = [
           "Skip the closing to save time",
         ],
         correctIndex: 1,
+        elementIds: ['366-E1'],
+        criterionIds: ['366-E1-PC1'],
         explanation:
             "Confirm clarity and offer further help before a professional close.",
       ),
@@ -214,8 +248,150 @@ final List<Assessment> grandFinalAssessments = [
           "Ignore the risk signs",
         ],
         correctIndex: 1,
+        elementIds: ['366-E3'],
+        criterionIds: ['366-E3-PC3'],
         explanation:
             "Escalate high-risk or out-of-scope cases through approved channels.",
+      ),
+      QuizQuestion(
+        question:
+            "The customer described several symptoms. Best problem identification step before solving?",
+        options: [
+          "Start random resets immediately",
+          "Paraphrase the main issue in one sentence and confirm it is correct",
+          "Transfer without confirming anything",
+        ],
+        correctIndex: 1,
+        elementIds: ['366-E2'],
+        criterionIds: ['366-E2-PC2'],
+        explanation:
+            "Clarify or confirm the need by paraphrasing before you resolve.",
+      ),
+      QuizQuestion(
+        question:
+            "Which set best describes clear agent messages in service communication?",
+        options: [
+          "Long, vague, and jumbled",
+          "Clear, concise, and coherent",
+          "Fast, loud, and incomplete",
+        ],
+        correctIndex: 1,
+        elementIds: ['365-E1'],
+        criterionIds: ['365-E1-PC2'],
+        explanation:
+            "Clarity, conciseness, and coherence make messages easy to understand and act on.",
+      ),
+      QuizQuestion(
+        question:
+            "A request must be finished by another department. Best solution delivery action?",
+        options: [
+          "Promise a result you cannot complete",
+          "Direct the customer to the correct support path and explain what happens next",
+          "End the call without explanation",
+        ],
+        correctIndex: 1,
+        elementIds: ['366-E3'],
+        criterionIds: ['366-E3-PC3'],
+        explanation:
+            "Accurate direction to the correct support path is part of providing information and directions.",
+      ),
+      QuizQuestion(
+        question:
+            "An upset customer keeps raising their voice. Strong difficult-conversation approach?",
+        options: [
+          "Match their anger and talk over them",
+          "Listen fully, confirm what you heard, share accurate next steps constructively",
+          "Hang up without acknowledgment",
+        ],
+        correctIndex: 1,
+        elementIds: ['367-E2'],
+        criterionIds: ['367-E2-PC1'],
+        explanation:
+            "Diffuse tension with active listening, facts, and constructive next steps.",
+      ),
+      QuizQuestion(
+        question:
+            "Before a full close, which check best confirms customer satisfaction?",
+        options: [
+          "Does that resolve the issue for you, or is there anything else you need help with?",
+          "I am done now.",
+          "Call back if something happens, maybe.",
+        ],
+        correctIndex: 0,
+        elementIds: ['366-E1'],
+        criterionIds: ['366-E1-PC1'],
+        explanation:
+            "Confirm resolution or further help before the professional sign-off.",
+      ),
+      QuizQuestion(
+        question:
+            "In the full call flow, the Opening Spiel comes before which steps?",
+        options: [
+          "Only before the Closing Spiel",
+          "Before identify the need, resolve, confirm satisfaction, and close",
+          "After confirm satisfaction",
+        ],
+        correctIndex: 1,
+        elementIds: ['366-E1'],
+        criterionIds: ['366-E1-PC1'],
+        explanation:
+            "Opening is step 1. Then identify the need, resolve, confirm satisfaction, and close.",
+      ),
+      QuizQuestion(
+        question:
+            "A customer gives three instructions in one sentence: cancel the add-on, keep the main plan, and send the confirmation by email. What should you do?",
+        options: [
+          "Do the first instruction and forget the rest",
+          "Read the three instructions back in order, confirm them, then do each one",
+          "Ask the customer to call again later",
+        ],
+        correctIndex: 1,
+        elementIds: ['366-E3'],
+        criterionIds: ['366-E3-PC2'],
+        explanation:
+            "Carrying out written and verbal instructions accurately starts with reading them back in order and confirming them.",
+      ),
+      QuizQuestion(
+        question:
+            "A customer asks for two things in one call: the current balance and the due date. What is the best response?",
+        options: [
+          "Answer the balance and move on",
+          "Answer both points in order, then ask if anything else is needed",
+          "Tell the customer to check the app instead",
+        ],
+        correctIndex: 1,
+        elementIds: ['365-E2'],
+        criterionIds: ['365-E2-PC1'],
+        explanation:
+            "Listening means answering each request the customer made, in order, before you close.",
+      ),
+      QuizQuestion(
+        question:
+            "An older customer on a landline says the line is not clear. How should you adjust your reply?",
+        options: [
+          "Speak faster so the call ends sooner",
+          "Use short plain words, slow down, and check that they heard you",
+          "Use the same words and pace as before",
+        ],
+        correctIndex: 1,
+        elementIds: ['365-E2'],
+        criterionIds: ['365-E2-PC2'],
+        explanation:
+            "Awareness of the audience and purpose means matching your words, pace, and checks to the caller.",
+      ),
+      QuizQuestion(
+        question:
+            "A customer says the delivery is three days late. Which empathy line fits the purpose of the call?",
+        options: [
+          "I know how you feel. My order was late too.",
+          "I understand the delay is frustrating. Let me check where your order is now.",
+          "You need to calm down first.",
+        ],
+        correctIndex: 1,
+        elementIds: ['367-E1'],
+        criterionIds: ['367-E1-PC2'],
+        explanation:
+            "Empathy fits the call when it names the customer's feeling and leads to a useful next step. It is not about your own story.",
       ),
     ],
   ),

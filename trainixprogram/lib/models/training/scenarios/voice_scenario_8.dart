@@ -13,6 +13,7 @@ const voiceScenario8 = ScenarioDefinition(
     'Communication Clarity',
     'Solution Delivery',
     'Closing Spiel',
+    'Filler Word Usage',
   ],
   maxMistakes: 3,
   isGuided: false,
@@ -21,7 +22,7 @@ const voiceScenario8 = ScenarioDefinition(
   missionSteps: [
     ScenarioMissionStep(id: 'open', label: 'Open the call'),
     ScenarioMissionStep(id: 'approach', label: 'Choose guidance without account lookup'),
-    ScenarioMissionStep(id: 'steps', label: 'Give clear how-to steps'),
+    ScenarioMissionStep(id: 'steps', label: 'Give clear how-to steps without filler words'),
     ScenarioMissionStep(id: 'close', label: 'Close the call'),
   ],
   turns: [
@@ -41,7 +42,7 @@ const voiceScenario8 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open the call. Say:',
       targetText:
-          'Thank you for calling Horizon Support. This is Alex. How can I help you today?',
+          'Thank you for calling Trainix Support. This is Alex. How can I help you today?',
       successReply: 'Good opening.',
       failReply: 'Speak the full opening line.',
     ),
@@ -83,7 +84,7 @@ const voiceScenario8 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close the call. Say:',
       targetText:
-          'Glad that worked. Is there anything else I can help you with today? Thank you for calling Horizon Support.',
+          'Glad that worked. Is there anything else I can help you with today? Thank you for calling Trainix Support.',
       successReply: 'Clean close without unnecessary tools.',
       failReply: 'Speak the full closing line.',
     ),

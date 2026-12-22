@@ -6,7 +6,8 @@ const voiceScenario2 = ScenarioDefinition(
   channel: 'voice',
   sector: 'Finance',
   customerName: 'Daniel Cruz',
-  problem: 'Card payment shows pending and customer is worried about double charge',
+  problem:
+      'Card payment shows pending and customer is worried about double charge',
   emotion: 'Worried',
   targetSkills: [
     'Opening Spiel',
@@ -14,6 +15,7 @@ const voiceScenario2 = ScenarioDefinition(
     'Problem Identification',
     'Solution Delivery',
     'Closing Spiel',
+    'Tone & Inflection',
   ],
   maxMistakes: 3,
   isGuided: false,
@@ -21,15 +23,22 @@ const voiceScenario2 = ScenarioDefinition(
   missionSteps: [
     ScenarioMissionStep(id: 'open', label: 'Open the finance call'),
     ScenarioMissionStep(id: 'verify', label: 'Verify identity first'),
-    ScenarioMissionStep(id: 'confirm', label: 'Confirm the pending payment concern'),
-    ScenarioMissionStep(id: 'update', label: 'Explain pending status clearly'),
+    ScenarioMissionStep(
+      id: 'confirm',
+      label: 'Confirm the pending payment concern',
+    ),
+    ScenarioMissionStep(
+      id: 'update',
+      label: 'Explain pending status with a steady, warm tone',
+    ),
     ScenarioMissionStep(id: 'close', label: 'Close the call'),
   ],
   turns: [
     ScenarioTurn(
       type: ScenarioTurnType.guide,
       text:
-          'Finance voice calls need verification before account details. Speak the coached lines.',
+          '''Finance voice calls need verification before account details. Speak the coached lines.
+Tone and Inflection is a target here. Keep the pitch warm and even, even when the customer is worried.''',
     ),
     ScenarioTurn(
       type: ScenarioTurnType.customer,
@@ -42,7 +51,7 @@ const voiceScenario2 = ScenarioDefinition(
       missionStepId: 'open',
       coachPrompt: 'Open the finance call. Say:',
       targetText:
-          'Thank you for calling Horizon Finance. This is Alex. How may I help you today?',
+          'Thank you for calling Trainix Support. This is Alex. How may I help you today?',
       successReply: 'Good finance opening.',
       failReply: 'Speak the full finance opening again.',
     ),
@@ -98,17 +107,15 @@ const voiceScenario2 = ScenarioDefinition(
       missionStepId: 'close',
       coachPrompt: 'Close the call. Say:',
       targetText:
-          'I am glad that helped. Is there anything else I can assist with today? Thank you for calling Horizon Finance.',
+          'I am glad that helped. Is there anything else I can assist with today? Thank you for calling Trainix Support.',
       successReply: 'Strong close.',
       failReply: 'Speak the full closing line.',
     ),
-    ScenarioTurn(
-      type: ScenarioTurnType.customer,
-      text: 'No, that is all.',
-    ),
+    ScenarioTurn(type: ScenarioTurnType.customer, text: 'No, that is all.'),
     ScenarioTurn(
       type: ScenarioTurnType.guide,
-      text: 'Complete. Key voice lesson: verify first, then explain account status calmly.',
+      text:
+          'Complete. Key voice lesson: verify first, then explain account status calmly.',
     ),
   ],
 );
